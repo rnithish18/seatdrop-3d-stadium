@@ -1,6 +1,23 @@
 node_modules
 dist
+dist-ssr
 *.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Screenshots & local captures
+screenshots/
+browser_sandbox/
+
+# Reference blueprint PDF
+*blueprint*.pdf
+*Blueprint*.pdf
+reference-blueprint.pdf
+
+# OS / Editor / Logs
 .DS_Store
 .vscode
 .idea
