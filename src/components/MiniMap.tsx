@@ -14,6 +14,25 @@ const MAP_H = 186;
 const CX = MAP_W / 2;
 const CY = MAP_H / 2;
 
+function buildClosedOvalRingPath(
+  rInX: number,
+  rInZ: number,
+  rOutX: number,
+  rOutZ: number,
+  segs = 64,
+): string {
+  const outer: string[] = [];
+  const inner: string[] = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const pO = sampleSuperellipse(a, rOutX, rOutZ);
+    const pI = sampleSuperellipse(a, rInX, rInZ);
+    outer.push(`${i === 0 ? 'M' : 'L'} ${(CX + pO.x).toFixed(1)} ${(CY + pO.z).toFixed(1)}`);
+    inner.push(`${i === 0 ? 'M' : 'L'} ${(CX + pI.x).toFixed(1)} ${(CY + pI.z).toFixed(1)}`);
+  }
+  return `${outer.join(' ')} Z ${inner.join(' ')} Z`;
+}
+
 function buildWedgePath(
   angleStart: number,
   angleEnd: number,
@@ -141,10 +160,11 @@ export function MiniMap() {
         role="img"
         aria-label="Interactive stadium bowl mini-map"
       >
-        {/* Outer bowl ghost silhouette (smooth 64-segment rounded oval!) */}
+        {/* Outer bowl ghost silhouette (two closed loops, evenodd = ZERO seam at angle=0!) */}
         <path
-          d={buildWedgePath(0, Math.PI * 2 - 0.001, 44, 31, 108, 86, 64)}
+          d={buildClosedOvalRingPath(44, 31, 108, 86, 64)}
           fill="rgba(255,255,255,0.045)"
+          fillRule="evenodd"
           stroke="rgba(255,255,255,0.1)"
           strokeWidth="1"
         />

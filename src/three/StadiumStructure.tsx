@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOF, TIERS, VIP_RING, sampleSuperellipse } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import {
   buildSuperellipseRingGeometry,
@@ -13,10 +15,25 @@ import { createVipGlassTexture } from './proceduralTextures';
 
 export function StadiumStructure() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
+  const goalMode = useSeatDropStore((s) => s.goalMode);
+  const reducedMotion = useReducedMotion();
   const preset = LIGHTING_PRESETS[timeOfDay];
 
   const ribsRef = useRef<THREE.InstancedMesh>(null);
   const vipMullionRef = useRef<THREE.InstancedMesh>(null);
+  const haloMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const outerGlowMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const bandLowMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const bandHighMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const goalColors = useMemo(
+    () => [
+      new THREE.Color('#C6FF00'),
+      new THREE.Color('#FF2E93'),
+      new THREE.Color('#22D3EE'),
+      new THREE.Color('#8B5CF6'),
+    ],
+    [],
+  );
 
   const geometries = useMemo(() => {
     const tierConcretes = TIERS.map((t) => buildTierConcreteGeometry(t, 96));
@@ -212,6 +229,63 @@ export function StadiumStructure() {
   const ringColor = timeOfDay === 'day' ? '#A78BFA' : '#C6FF00';
   const ringIntensity = preset.ringEmissive;
 
+  // Goal Mode light show pulsing through acid lime, hot pink, cyan, violet
+  useFrame(({ clock }) => {
+    if (!goalMode) return;
+    const t = clock.elapsedTime;
+    const idx = reducedMotion ? 0 : Math.floor(t * 5.0) % goalColors.length;
+    const nextIdx = (idx + 1) % goalColors.length;
+    const col = goalColors[idx];
+    const col2 = goalColors[nextIdx];
+    const boost = reducedMotion ? ringIntensity * 1.35 : ringIntensity * (1.25 + 0.65 * Math.sin(t * 14));
+
+    if (haloMatRef.current) {
+      haloMatRef.current.color.copy(col);
+      haloMatRef.current.emissive.copy(col);
+      haloMatRef.current.emissiveIntensity = boost;
+    }
+    if (outerGlowMatRef.current) {
+      outerGlowMatRef.current.color.copy(col2);
+      outerGlowMatRef.current.emissive.copy(col2);
+      outerGlowMatRef.current.emissiveIntensity = boost * 0.9;
+    }
+    if (bandLowMatRef.current) {
+      bandLowMatRef.current.color.copy(col);
+      bandLowMatRef.current.emissive.copy(col);
+      bandLowMatRef.current.emissiveIntensity = boost;
+    }
+    if (bandHighMatRef.current) {
+      bandHighMatRef.current.color.copy(col2);
+      bandHighMatRef.current.emissive.copy(col2);
+      bandHighMatRef.current.emissiveIntensity = boost;
+    }
+  });
+
+  // Restore theme colors cleanly when Goal Mode turns off
+  useEffect(() => {
+    if (goalMode) return;
+    if (haloMatRef.current) {
+      haloMatRef.current.color.set(ringColor);
+      haloMatRef.current.emissive.set(ringColor);
+      haloMatRef.current.emissiveIntensity = ringIntensity;
+    }
+    if (outerGlowMatRef.current) {
+      outerGlowMatRef.current.color.set('#FF2E93');
+      outerGlowMatRef.current.emissive.set('#FF2E93');
+      outerGlowMatRef.current.emissiveIntensity = ringIntensity * 0.72;
+    }
+    if (bandLowMatRef.current) {
+      bandLowMatRef.current.color.set('#8B5CF6');
+      bandLowMatRef.current.emissive.set('#8B5CF6');
+      bandLowMatRef.current.emissiveIntensity = timeOfDay === 'day' ? 0.25 : 2.1;
+    }
+    if (bandHighMatRef.current) {
+      bandHighMatRef.current.color.set('#FF2E93');
+      bandHighMatRef.current.emissive.set('#FF2E93');
+      bandHighMatRef.current.emissiveIntensity = timeOfDay === 'day' ? 0.25 : 1.9;
+    }
+  }, [goalMode, ringColor, ringIntensity, timeOfDay]);
+
   return (
     <group name="stadium-structure">
       {/* Concrete tiers & radial aisles */}
@@ -276,6 +350,7 @@ export function StadiumStructure() {
       </mesh>
       <mesh geometry={geometries.outerBandLow}>
         <meshStandardMaterial
+          ref={bandLowMatRef}
           color="#8B5CF6"
           emissive="#8B5CF6"
           emissiveIntensity={timeOfDay === 'day' ? 0.25 : 2.1}
@@ -284,6 +359,7 @@ export function StadiumStructure() {
       </mesh>
       <mesh geometry={geometries.outerBandHigh}>
         <meshStandardMaterial
+          ref={bandHighMatRef}
           color="#FF2E93"
           emissive="#FF2E93"
           emissiveIntensity={timeOfDay === 'day' ? 0.25 : 1.9}
@@ -310,6 +386,7 @@ export function StadiumStructure() {
       {/* Glowing Inner Roof Oculus Ring (blooms vividly in High mode!) */}
       <mesh geometry={geometries.roofHalo}>
         <meshStandardMaterial
+          ref={haloMatRef}
           color={ringColor}
           emissive={ringColor}
           emissiveIntensity={ringIntensity}
@@ -328,6 +405,7 @@ export function StadiumStructure() {
       </mesh>
       <mesh geometry={geometries.roofOuterGlow}>
         <meshStandardMaterial
+          ref={outerGlowMatRef}
           color="#FF2E93"
           emissive="#FF2E93"
           emissiveIntensity={ringIntensity * 0.72}

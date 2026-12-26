@@ -10,8 +10,9 @@ import {
   type BatchData,
   type SectionSummary,
 } from '../data/seats';
+import { getSectionVibe, scoreToHex } from '../data/vibes';
 import { useSeatDropStore } from '../store/useSeatDropStore';
-import { buildLowPolySeatGeometry } from './geometryBuilders';
+import { buildLowPolySeatGeometry, buildLowQualitySeatGeometry } from './geometryBuilders';
 
 const TIER_MAP = new Map(TIERS.map((t) => [t.id, t]));
 
@@ -59,6 +60,7 @@ const COL_HIGHLIGHT_SECTION = new THREE.Color('#C6FF00');
 const COL_HIGHLIGHT_ROW = new THREE.Color('#22D3EE');
 const COL_HIGHLIGHT_HOVER_SEAT = new THREE.Color('#C6FF00');
 const COL_HIGHLIGHT_SELECTED = new THREE.Color('#FF2E93');
+const COL_HIGHLIGHT_SQUAD = new THREE.Color('#22D3EE');
 const COL_SOLD_SELECTED = new THREE.Color('#706A85');
 const COL_ACTIVE_SECTION_TINT = new THREE.Color('#A78BFA');
 const COL_DIM_MULT = 0.42;
@@ -87,9 +89,9 @@ function SeatMarkerBeacon() {
     const g = groupRef.current;
     if (!g || targetIdx === null) return;
     const t = clock.elapsedTime;
-    g.position.y = ds.posY[targetIdx] + 1.3 + Math.sin(t * 4.5) * 0.16;
+    g.position.y = ds.posY[targetIdx] + 1.0 + Math.sin(t * 4.5) * 0.12;
     g.rotation.y = t * 1.8;
-    const s = 1 + Math.sin(t * 5.2) * 0.08;
+    const s = 1 + Math.sin(t * 5.2) * 0.06;
     g.scale.set(s, s, s);
   });
 
@@ -101,14 +103,14 @@ function SeatMarkerBeacon() {
   return (
     <group
       ref={groupRef}
-      position={[ds.posX[targetIdx], ds.posY[targetIdx] + 1.3, ds.posZ[targetIdx]]}
+      position={[ds.posX[targetIdx], ds.posY[targetIdx] + 1.0, ds.posZ[targetIdx]]}
     >
       <mesh>
-        <octahedronGeometry args={[0.36, 0]} />
+        <octahedronGeometry args={[0.22, 0]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      <mesh position={[0, -0.95, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
-        <ringGeometry args={[0.34, 0.48, 20]} />
+      <mesh position={[0, -0.72, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
+        <ringGeometry args={[0.24, 0.36, 20]} />
         <meshBasicMaterial
           color={color}
           side={THREE.DoubleSide}
@@ -193,10 +195,11 @@ function SeatBatch({
       dirtySlots: new Set(),
     });
     return () => registerHandle(batch.batchIndex, null);
-  }, [batch, registerHandle]);
+  }, [batch, geometry, registerHandle]);
 
   return (
     <instancedMesh
+      key={`${batch.key}-${geometry.uuid}`}
       ref={meshRef}
       args={[geometry, undefined, batch.count]}
       frustumCulled={true}
@@ -208,9 +211,30 @@ function SeatBatch({
 }
 
 export function SeatsLayer() {
+  const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const dataset = useMemo(() => getSeatDataset(), []);
-  const seatGeo = useMemo(() => buildLowPolySeatGeometry(), []);
+  const hqSeatGeo = useMemo(() => buildLowPolySeatGeometry(), []);
+  const lowSeatGeo = useMemo(() => buildLowQualitySeatGeometry(), []);
+  const seatGeo = qualityMode === 'low' ? lowSeatGeo : hqSeatGeo;
   const mergedHulls = useMemo(() => buildMergedSectionHulls(dataset.sections), [dataset.sections]);
+  // O(1) lookup: blockIndex * 3 + (tierId - 1) -> section vibe color hex
+  const vibeHexByMetric = useMemo(() => {
+    const metrics = ['hype', 'chill', 'photos', 'budget'] as const;
+    const out: Record<(typeof metrics)[number], string[]> = {
+      hype: [],
+      chill: [],
+      photos: [],
+      budget: [],
+    };
+    for (const sec of dataset.sections) {
+      const idx = sec.blockIndex * 3 + (sec.tierId - 1);
+      const v = getSectionVibe(sec.key);
+      for (const m of metrics) {
+        out[m][idx] = scoreToHex(m, v[m]);
+      }
+    }
+    return out;
+  }, [dataset.sections]);
   const handlesRef = useRef<Array<BatchHandle | null>>([]);
   const pointerDownRef = useRef({ x: 0, y: 0 });
   const prevStandDimRef = useRef<string | null>(null);
@@ -224,7 +248,11 @@ export function SeatsLayer() {
   const hoveredSectionKey = useSeatDropStore((s) => s.hoveredSectionKey);
   const hoveredRow = useSeatDropStore((s) => s.hoveredRow);
   const hoveredSeatIndex = useSeatDropStore((s) => s.hoveredSeatIndex);
+  const vibeTint = useSeatDropStore((s) => s.vibeTint);
+  const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
   const clearHover = useSeatDropStore((s) => s.clearHover);
+  const prevVibeTintRef = useRef<string | null>(null);
+  const prevQualityRef = useRef<string>(qualityMode);
 
   const registerHandle = useMemo(
     () => (batchIndex: number, handle: BatchHandle | null) => {
@@ -236,10 +264,11 @@ export function SeatsLayer() {
   // Dispose geometries cleanly on unmount
   useEffect(() => {
     return () => {
-      seatGeo.dispose();
+      hqSeatGeo.dispose();
+      lowSeatGeo.dispose();
       mergedHulls.geo.dispose();
     };
-  }, [seatGeo, mergedHulls]);
+  }, [hqSeatGeo, lowSeatGeo, mergedHulls]);
 
   // Clean fast cursor feedback
   useEffect(() => {
@@ -266,9 +295,13 @@ export function SeatsLayer() {
         ? activeStand
         : null;
     const standDimChanged = prevStandDimRef.current !== activeStandDimKey;
+    const vibeTintChanged = prevVibeTintRef.current !== vibeTint;
     prevStandDimRef.current = activeStandDimKey;
+    prevVibeTintRef.current = vibeTint;
 
-    if (standDimChanged) {
+    // Force full color refresh on stand dim, vibe tint, or HQ/LOW geometry swap
+    if (standDimChanged || vibeTintChanged || prevQualityRef.current !== qualityMode) {
+      prevQualityRef.current = qualityMode;
       for (let bIdx = 0; bIdx < ds.batches.length; bIdx++) {
         const h = handles[bIdx];
         if (!h) continue;
@@ -276,11 +309,17 @@ export function SeatsLayer() {
         const mult =
           activeStandDimKey && batch.standId !== activeStandDimKey ? COL_DIM_MULT : 1.0;
         for (let slot = 0; slot < batch.count; slot++) {
-          tmpCol.setRGB(
-            h.baseRGB[slot * 3] * mult,
-            h.baseRGB[slot * 3 + 1] * mult,
-            h.baseRGB[slot * 3 + 2] * mult,
-          );
+          const gi = batch.globalIndices[slot];
+          if (vibeTint && batch.status[slot] !== STATUS_SOLD) {
+            const hex = vibeHexByMetric[vibeTint][ds.blockIdx[gi] * 3 + (batch.tierId - 1)];
+            tmpCol.set(hex ?? '#8B5CF6').multiplyScalar(mult);
+          } else {
+            tmpCol.setRGB(
+              h.baseRGB[slot * 3] * mult,
+              h.baseRGB[slot * 3 + 1] * mult,
+              h.baseRGB[slot * 3 + 2] * mult,
+            );
+          }
           h.mesh.setColorAt(slot, tmpCol);
         }
         h.dirtySlots.clear();
@@ -294,11 +333,17 @@ export function SeatsLayer() {
         const mult =
           activeStandDimKey && batch.standId !== activeStandDimKey ? COL_DIM_MULT : 1.0;
         h.dirtySlots.forEach((slot) => {
-          tmpCol.setRGB(
-            h.baseRGB[slot * 3] * mult,
-            h.baseRGB[slot * 3 + 1] * mult,
-            h.baseRGB[slot * 3 + 2] * mult,
-          );
+          const gi = batch.globalIndices[slot];
+          if (vibeTint && batch.status[slot] !== STATUS_SOLD) {
+            const hex = vibeHexByMetric[vibeTint][ds.blockIdx[gi] * 3 + (batch.tierId - 1)];
+            tmpCol.set(hex ?? '#8B5CF6').multiplyScalar(mult);
+          } else {
+            tmpCol.setRGB(
+              h.baseRGB[slot * 3] * mult,
+              h.baseRGB[slot * 3 + 1] * mult,
+              h.baseRGB[slot * 3 + 2] * mult,
+            );
+          }
           h.mesh.setColorAt(slot, tmpCol);
         });
         h.dirtySlots.clear();
@@ -385,6 +430,13 @@ export function SeatsLayer() {
       );
     }
 
+    // Squad Mode side-by-side seat glow
+    if (squadSeatIndices.length > 0) {
+      for (const gi of squadSeatIndices) {
+        paintSeat(gi, COL_HIGHLIGHT_SQUAD);
+      }
+    }
+
     if (selectedSeatIndex !== null) {
       paintSeat(
         selectedSeatIndex,
@@ -407,6 +459,10 @@ export function SeatsLayer() {
     hoveredSectionKey,
     hoveredRow,
     hoveredSeatIndex,
+    vibeTint,
+    vibeHexByMetric,
+    squadSeatIndices,
+    qualityMode,
   ]);
 
   const handleHullPointerMove = (e: ThreeEvent<PointerEvent>) => {

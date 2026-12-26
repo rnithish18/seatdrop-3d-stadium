@@ -1,7 +1,98 @@
-import { Activity, ChevronLeft, ChevronRight, Gauge, Zap } from 'lucide-react';
+import {
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Gauge,
+  Moon,
+  Sparkles,
+  Sun,
+  Sunset,
+  Users,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
 import { MATCH } from '../config/match';
+import type { TimeOfDay } from '../config/theme';
 import { getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+
+const TIME_OPTIONS: Array<{ id: TimeOfDay; label: string; Icon: typeof Sun }> = [
+  { id: 'day', label: 'Day', Icon: Sun },
+  { id: 'golden', label: 'Golden', Icon: Sunset },
+  { id: 'night', label: 'Night', Icon: Moon },
+];
+
+function DevStatsCard() {
+  const showDevStats = useSeatDropStore((s) => s.showDevStats);
+  const restartBench = useSeatDropStore((s) => s.restartBench);
+  const perfStats = useSeatDropStore((s) => s.perfStats);
+
+  if (!showDevStats) return null;
+
+  return (
+    <div
+      data-testid="dev-stats"
+      className="glass-card rounded-2xl px-3 py-2 font-mono text-[10px] sm:text-[11px] leading-snug text-ink min-w-[186px] sm:min-w-[216px]"
+    >
+      <div className="flex items-center justify-between border-b border-white/10 pb-1 mb-1">
+        <span className="text-muted flex items-center gap-1">
+          <Gauge className="w-3 h-3 text-lime" /> DEV
+        </span>
+        <span
+          className={`font-bold tabular-nums ${
+            perfStats.fps >= 50
+              ? 'text-lime'
+              : perfStats.fps >= 28
+                ? 'text-amber-300'
+                : 'text-pink'
+          }`}
+        >
+          {perfStats.fps} FPS
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted">
+          10s avg {perfStats.avgDone ? '✓' : `(${perfStats.avgWindowSec.toFixed(1)}s)`}
+        </span>
+        <span className={`tabular-nums font-bold ${perfStats.avgDone ? 'text-cyan' : 'text-ink/80'}`}>
+          {perfStats.avgFps10s.toFixed(1)} FPS
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted">Draw calls</span>
+        <span className="tabular-nums font-semibold">{perfStats.drawCalls}</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted">Triangles</span>
+        <span className="tabular-nums font-semibold">
+          {perfStats.triangles.toLocaleString('en-US')}
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted">Seats</span>
+        <span className="tabular-nums text-violet-bright font-semibold">
+          {perfStats.totalSeats.toLocaleString('en-US')}
+        </span>
+      </div>
+      <div className="text-[9px] text-cyan truncate mt-1 pt-1 border-t border-white/10" title={perfStats.gpuRenderer}>
+        GPU: {perfStats.gpuRenderer}
+      </div>
+      <div className="flex justify-between text-[9px] text-muted pt-0.5">
+        <span>Avail: {perfStats.availableSeats.toLocaleString('en-US')}</span>
+        <span>Sold: {perfStats.soldSeats.toLocaleString('en-US')}</span>
+      </div>
+      <button
+        type="button"
+        onClick={restartBench}
+        className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 py-1 text-[9px] font-mono font-bold uppercase tracking-wider text-lime cursor-pointer transition"
+      >
+        Re-measure 10s
+      </button>
+    </div>
+  );
+}
 
 export function TopBar() {
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
@@ -15,12 +106,20 @@ export function TopBar() {
   const selectSection = useSeatDropStore((s) => s.selectSection);
   const selectRow = useSeatDropStore((s) => s.selectRow);
 
+  const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
+  const setTimeOfDay = useSeatDropStore((s) => s.setTimeOfDay);
+  const goalMode = useSeatDropStore((s) => s.goalMode);
+  const toggleGoalMode = useSeatDropStore((s) => s.toggleGoalMode);
+  const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
+  const setGoalSoundEnabled = useSeatDropStore((s) => s.setGoalSoundEnabled);
+  const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
+  const toggleDrawer = useSeatDropStore((s) => s.toggleDrawer);
+  const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
+
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
   const showDevStats = useSeatDropStore((s) => s.showDevStats);
   const toggleDevStats = useSeatDropStore((s) => s.toggleDevStats);
-  const restartBench = useSeatDropStore((s) => s.restartBench);
-  const perfStats = useSeatDropStore((s) => s.perfStats);
 
   if (drillLevel === 'intro') return null;
 
@@ -28,10 +127,10 @@ export function TopBar() {
   const canGoBack = drillLevel !== 'bowl';
 
   return (
-    <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-4">
-      {/* Left: Brand + Back + Breadcrumb */}
-      <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[66vw] sm:max-w-[58vw]">
-        <div className="glass-card rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-2 sm:gap-2.5 w-fit">
+    <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:p-4">
+      {/* Left: Brand + Back + Breadcrumb + Feature Drawer Pills */}
+      <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[56vw] sm:max-w-[52vw]">
+        <div className="glass-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-2 w-fit">
           {canGoBack && (
             <button
               type="button"
@@ -46,16 +145,16 @@ export function TopBar() {
           )}
 
           <div className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={goToBowl}
-                className="font-display-tight text-xl sm:text-2xl leading-none text-ink hover:text-lime transition cursor-pointer"
+                className="font-display-tight text-lg sm:text-2xl leading-none text-ink hover:text-lime transition cursor-pointer"
               >
                 {MATCH.brand}
               </button>
               <span className="sticker-badge bg-lime text-void text-[8px] sm:text-[9px] whitespace-nowrap">
-                {drillLevel === 'pov' ? '360° POV' : 'P2 • PICK'}
+                {drillLevel === 'pov' ? '360° POV' : 'P3 • LIVE'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5">
@@ -67,11 +166,43 @@ export function TopBar() {
           </div>
         </div>
 
+        {/* Vibe + Squad compact pills */}
+        {drillLevel !== 'pov' && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => toggleDrawer('vibe')}
+              className={`glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+                activeDrawer === 'vibe'
+                  ? 'bg-violet text-ink border-violet'
+                  : 'text-ink/90 hover:border-lime/50'
+              }`}
+            >
+              <Sparkles className="w-3 h-3 text-lime" />
+              <span>Vibe</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleDrawer('squad')}
+              className={`glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+                activeDrawer === 'squad'
+                  ? 'bg-cyan text-void border-cyan'
+                  : 'text-ink/90 hover:border-cyan/50'
+              }`}
+            >
+              <Users className="w-3 h-3" />
+              <span>
+                Squad{squadSeatIndices.length > 0 ? ` (${squadSeatIndices.length})` : ''}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Clickable Drill-down Breadcrumb */}
         {canGoBack && (
           <nav
             aria-label="Seat breadcrumb"
-            className="glass-card rounded-full px-2.5 py-1 flex items-center gap-0.5 text-[10px] font-mono font-bold uppercase tracking-wider overflow-x-auto max-w-full"
+            className="glass-card rounded-full px-2.5 py-1 flex items-center gap-0.5 text-[10px] font-mono font-bold uppercase tracking-wider overflow-x-auto max-w-full chip-scroll"
           >
             <button
               type="button"
@@ -138,13 +269,72 @@ export function TopBar() {
         )}
       </div>
 
-      {/* Right: HQ/LOW + Stats toggle + collapsible DEV overlay */}
-      <div className="pointer-events-auto flex flex-col items-end gap-2">
-        <div className="flex items-center gap-1.5">
+      {/* Right: Day/Golden/Night + Goal Mode + Sound + HQ/LOW + Stats */}
+      <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+        <div className="flex items-center gap-1 flex-wrap justify-end">
+          {/* Time of day switcher */}
+          <div className="glass-card rounded-full p-0.5 flex items-center gap-0.5">
+            {TIME_OPTIONS.map(({ id, label, Icon }) => {
+              const active = timeOfDay === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTimeOfDay(id)}
+                  className={`px-2 py-1 rounded-full flex items-center gap-1 text-[10px] font-mono font-bold uppercase cursor-pointer transition ${
+                    active
+                      ? id === 'day'
+                        ? 'bg-amber-300 text-void'
+                        : id === 'golden'
+                          ? 'bg-orange-400 text-void'
+                          : 'bg-violet text-ink'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                  title={`Switch lighting to ${label}`}
+                  aria-label={label}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span className="hidden lg:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Goal Mode + Sound toggle (off by default) */}
+          <button
+            type="button"
+            onClick={toggleGoalMode}
+            className={`glass-card rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+              goalMode
+                ? 'bg-pink text-ink border-pink shadow-[0_0_20px_rgba(255,46,147,0.65)]'
+                : 'text-pink border-pink/40 hover:bg-pink/15'
+            }`}
+            title="Toggle Goal Mode celebration"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>{goalMode ? 'GOAL!' : 'Goal'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGoalSoundEnabled(!goalSoundEnabled)}
+            className={`glass-card rounded-full p-1.5 cursor-pointer transition ${
+              goalSoundEnabled ? 'text-lime border-lime/40' : 'text-muted hover:text-ink'
+            }`}
+            title={goalSoundEnabled ? 'Mute Goal Mode sound' : 'Unmute Goal Mode sound (off by default)'}
+            aria-label={goalSoundEnabled ? 'Mute sound' : 'Unmute sound'}
+          >
+            {goalSoundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={toggleQualityMode}
-            className={`glass-card rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition hover:scale-[1.03] ${
+            className={`glass-card rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
               qualityMode === 'high' ? 'text-lime border-lime/40' : 'text-pink border-pink/40'
             }`}
             title="Toggle High / Low quality mode (Q)"
@@ -156,79 +346,18 @@ export function TopBar() {
           <button
             type="button"
             onClick={toggleDevStats}
-            className={`glass-card rounded-full px-2.5 py-1.5 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition hover:scale-[1.03] ${
+            className={`glass-card rounded-full p-1.5 sm:px-2.5 sm:py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
               showDevStats ? 'text-cyan border-cyan/40' : 'text-muted'
             }`}
             title="Toggle dev stats overlay (D)"
             aria-label="Toggle dev stats"
           >
             <Activity className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Stats</span>
+            <span className="hidden md:inline">Stats</span>
           </button>
         </div>
 
-        {showDevStats && (
-          <div
-            data-testid="dev-stats"
-            className="glass-card rounded-2xl px-3 py-2 font-mono text-[10px] sm:text-[11px] leading-snug text-ink min-w-[172px] sm:min-w-[198px]"
-          >
-            <div className="flex items-center justify-between border-b border-white/10 pb-1 mb-1">
-              <span className="text-muted flex items-center gap-1">
-                <Gauge className="w-3 h-3 text-lime" /> DEV
-              </span>
-              <span
-                className={`font-bold tabular-nums ${
-                  perfStats.fps >= 50
-                    ? 'text-lime'
-                    : perfStats.fps >= 28
-                      ? 'text-amber-300'
-                      : 'text-pink'
-                }`}
-              >
-                {perfStats.fps} FPS
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">
-                10s avg {perfStats.avgDone ? '✓' : `(${perfStats.avgWindowSec.toFixed(1)}s)`}
-              </span>
-              <span
-                className={`tabular-nums font-bold ${
-                  perfStats.avgDone ? 'text-cyan' : 'text-ink/80'
-                }`}
-              >
-                {perfStats.avgFps10s.toFixed(1)} FPS
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Draw calls</span>
-              <span className="tabular-nums font-semibold">{perfStats.drawCalls}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Triangles</span>
-              <span className="tabular-nums font-semibold">
-                {perfStats.triangles.toLocaleString('en-US')}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Seats</span>
-              <span className="tabular-nums text-violet-bright font-semibold">
-                {perfStats.totalSeats.toLocaleString('en-US')}
-              </span>
-            </div>
-            <div className="flex justify-between text-[9px] text-muted pt-0.5 border-t border-white/10 mt-1">
-              <span>Avail: {perfStats.availableSeats.toLocaleString('en-US')}</span>
-              <span>Sold: {perfStats.soldSeats.toLocaleString('en-US')}</span>
-            </div>
-            <button
-              type="button"
-              onClick={restartBench}
-              className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 py-1 text-[9px] font-mono font-bold uppercase tracking-wider text-lime cursor-pointer transition"
-            >
-              Re-measure 10s
-            </button>
-          </div>
-        )}
+        <DevStatsCard />
       </div>
     </div>
   );

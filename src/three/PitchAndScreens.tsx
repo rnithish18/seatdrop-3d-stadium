@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import type { MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { PITCH, ROOF, TIERS } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
 import { useSeatDropStore } from '../store/useSeatDropStore';
@@ -52,7 +53,11 @@ function GoalFrame({ x }: { x: number }) {
 
 export function PitchAndScreens() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
+  const goalMode = useSeatDropStore((s) => s.goalMode);
   const preset = LIGHTING_PRESETS[timeOfDay];
+  const scoreMatRef = useRef<MeshStandardMaterial>(null);
+  const rib2Ref = useRef<MeshStandardMaterial>(null);
+  const pitchRibRef = useRef<MeshBasicMaterial>(null);
 
   const { pitchTex, scoreTex, ribbonTex } = useMemo(() => {
     return {
@@ -109,9 +114,22 @@ export function PitchAndScreens() {
     };
   }, [pitchTex, scoreTex, ribbonTex, geos]);
 
-  // Smooth LED ticker scrolling
-  useFrame((_, delta) => {
-    ribbonTex.offset.x = (ribbonTex.offset.x + Math.min(delta, 0.05) * 0.025) % 1;
+  // Smooth LED ticker scrolling + Goal Mode flash
+  useFrame(({ clock }, delta) => {
+    ribbonTex.offset.x = (ribbonTex.offset.x + Math.min(delta, 0.05) * (goalMode ? 0.14 : 0.025)) % 1;
+    const pulse = goalMode ? 1.4 + 0.9 * Math.abs(Math.sin(clock.elapsedTime * 11)) : 1.0;
+    if (scoreMatRef.current) {
+      scoreMatRef.current.emissiveIntensity = (timeOfDay === 'day' ? 0.6 : 1.15) * pulse;
+    }
+    if (rib2Ref.current) {
+      const base = timeOfDay === 'day' ? 0.55 : timeOfDay === 'golden' ? 1.0 : 1.45;
+      rib2Ref.current.emissiveIntensity = base * pulse;
+    }
+    if (pitchRibRef.current) {
+      pitchRibRef.current.color.set(
+        goalMode && Math.floor(clock.elapsedTime * 8) % 2 === 0 ? '#C6FF00' : '#FFFFFF',
+      );
+    }
   });
 
   const ledBoost = timeOfDay === 'day' ? 0.55 : timeOfDay === 'golden' ? 1.0 : 1.45;
@@ -156,10 +174,11 @@ export function PitchAndScreens() {
 
       {/* 360° Perimeter & Tier LED Fascia Ribbons */}
       <mesh geometry={geos.pitchRibbon}>
-        <meshBasicMaterial map={ribbonTex} color="#FFFFFF" />
+        <meshBasicMaterial ref={pitchRibRef} map={ribbonTex} color="#FFFFFF" />
       </mesh>
       <mesh geometry={geos.tier2Ribbon}>
         <meshStandardMaterial
+          ref={rib2Ref}
           map={ribbonTex}
           emissiveMap={ribbonTex}
           emissive="#FFFFFF"
@@ -213,6 +232,7 @@ export function PitchAndScreens() {
           <mesh position={[0, 0, 0.02]}>
             <planeGeometry args={[26.8, 12.6]} />
             <meshStandardMaterial
+              ref={scoreMatRef}
               map={scoreTex}
               emissiveMap={scoreTex}
               emissive="#FFFFFF"

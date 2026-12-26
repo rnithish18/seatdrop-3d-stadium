@@ -313,3 +313,41 @@ export function buildLowPolySeatGeometry(): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
+
+/**
+ * Ultra-lean 6-triangle stadium seat for LOW quality / phones (50% fewer seat tris: ~362k vs 724k).
+ * Pan top (+Y) + backrest front (+Z/+Y) + backrest rear (-Z), FrontSide culled.
+ */
+export function buildLowQualitySeatGeometry(): THREE.BufferGeometry {
+  const w = 0.23;
+  const positions: number[] = [];
+
+  const pushTri = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+  ) => {
+    positions.push(...a, ...b, ...c);
+  };
+  const pushQuad = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    d: [number, number, number],
+  ) => {
+    pushTri(a, b, c);
+    pushTri(a, c, d);
+  };
+
+  // 1. Pan top (+Y)
+  pushQuad([-w, 0.22, -0.15], [-w, 0.22, 0.21], [w, 0.22, 0.21], [w, 0.22, -0.15]);
+  // 2. Backrest front (+Z, +Y)
+  pushQuad([-w, 0.58, -0.23], [-w, 0.22, -0.15], [w, 0.22, -0.15], [w, 0.58, -0.23]);
+  // 3. Backrest rear (-Z)
+  pushQuad([w, 0.58, -0.23], [w, 0.04, -0.20], [-w, 0.04, -0.20], [-w, 0.58, -0.23]);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return geo;
+}

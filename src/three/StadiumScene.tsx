@@ -6,11 +6,27 @@ import { LIGHTING_PRESETS } from '../config/theme';
 import { getSeatDataset } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { CameraRig } from './CameraRig';
+import { GoalModeFX } from './GoalModeFX';
 import { LightingAndFX } from './LightingAndFX';
 import { PitchAndScreens } from './PitchAndScreens';
 import { SeatsLayer } from './SeatsLayer';
 import { StadiumStructure } from './StadiumStructure';
 import { Surroundings } from './Surroundings';
+import { TestShotFX } from './TestShotFX';
+
+function detectGpuRenderer(gl: { getContext: () => WebGLRenderingContext | WebGL2RenderingContext }): string {
+  try {
+    const ctx = gl.getContext();
+    const ext = ctx.getExtension('WEBGL_debug_renderer_info');
+    if (ext) {
+      const raw = String(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+      return raw.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 42) || 'Unknown WebGL';
+    }
+    return String(ctx.getParameter(ctx.RENDERER) || 'WebGL').slice(0, 42);
+  } catch {
+    return 'Unknown WebGL';
+  }
+}
 
 function PerfReporter() {
   const { gl } = useThree();
@@ -18,9 +34,13 @@ function PerfReporter() {
   const benchSeq = useSeatDropStore((s) => s.benchSeq);
   const camSeq = useSeatDropStore((s) => s.camSeq);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
+  const autoFallbackToLow = useSeatDropStore((s) => s.autoFallbackToLow);
   const ds = useMemo(() => getSeatDataset(), []);
   const frameCount = useRef(0);
   const accTime = useRef(0);
+  const gpuRef = useRef('Detecting...');
+  const lowFpsStreakRef = useRef(0);
+  const readyAtRef = useRef<number | null>(null);
   // 10-second steady-state FPS benchmark window (waits 1.15s for camera move to finish)
   const benchRef = useRef({
     settleLeft: 1.15,
@@ -31,6 +51,11 @@ function PerfReporter() {
   });
   // Capture true scene draw calls & triangles even when EffectComposer runs fullscreen bloom passes
   const trackedRef = useRef({ sceneCalls: 0, sceneTriangles: 0 });
+
+  useEffect(() => {
+    gpuRef.current = detectGpuRenderer(gl);
+    readyAtRef.current = performance.now();
+  }, [gl]);
 
   useEffect(() => {
     benchRef.current = {
@@ -78,6 +103,28 @@ function PerfReporter() {
 
     if (accTime.current >= 0.4) {
       const fps = Math.round(frameCount.current / accTime.current);
+
+      // Step 0: auto-switch to LOW if sustained FPS stays below 24 for 4 seconds
+      const store = useSeatDropStore.getState();
+      const settled =
+        readyAtRef.current !== null && performance.now() - readyAtRef.current > 3500;
+      if (
+        settled &&
+        store.drillLevel !== 'intro' &&
+        store.qualityMode === 'high' &&
+        !store.manualQualityOverride
+      ) {
+        if (fps < 24 && fps > 0) {
+          lowFpsStreakRef.current += accTime.current;
+          if (lowFpsStreakRef.current >= 4.0) {
+            lowFpsStreakRef.current = 0;
+            autoFallbackToLow();
+          }
+        } else {
+          lowFpsStreakRef.current = Math.max(0, lowFpsStreakRef.current - accTime.current);
+        }
+      }
+
       setPerfStats({
         fps,
         avgFps10s: b.avgFps,
@@ -86,6 +133,7 @@ function PerfReporter() {
         drawCalls: trackedRef.current.sceneCalls || gl.info.render.calls,
         triangles: trackedRef.current.sceneTriangles || gl.info.render.triangles,
         geometries: gl.info.memory.geometries,
+        gpuRenderer: gpuRef.current,
         totalSeats: ds.totalSeats,
         availableSeats: ds.availableSeats,
         soldSeats: ds.soldSeats,
@@ -150,6 +198,8 @@ export function StadiumScene() {
         <StadiumStructure />
         <PitchAndScreens />
         <SeatsLayer />
+        <GoalModeFX />
+        <TestShotFX />
         <CameraRig />
         <PerfReporter />
         <ReadySignal />
