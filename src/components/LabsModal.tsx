@@ -17,7 +17,7 @@ const SIM_BOTS = [
   { id: 'b2', name: 'KavyaWaves', color: '#FF2E93', x: 64, y: 30, mood: 'Ready for the Midnight Cup kickoff 🔥' },
   { id: 'b3', name: 'RohanUltras', color: '#22D3EE', x: 78, y: 58, mood: 'North stand chant starts in 5!' },
   { id: 'b4', name: 'MeeraSixes', color: '#FACC15', x: 35, y: 66, mood: 'Grabbing masala fries at F1 Bites' },
-  { id: 'b5', name: 'DevSynth', color: '#A78BFA', x: 52, y: 48, mood: 'Kairox encore later tonight?' },
+  { id: 'b5', name: 'DevSynth', color: '#A78BFA', x: 50, y: 18, mood: 'Kairox encore later tonight?' },
 ];
 
 const EMOTES = ['Wave 👋', 'Cheer 🔥', 'Goal!! ⚽', 'Six!! 🏏'];

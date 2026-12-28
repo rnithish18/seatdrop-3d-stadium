@@ -135,21 +135,21 @@ Status legend:
 | 23 | Starting lineups / setlist panel | Simulated | Fictional squads & concert setlist per active mode |
 | 24 | Simulated live match events feed | Simulated | Rotating mode-specific demo ticker clearly labeled `DEMO` |
 
-## Batch 6 — Matchday, Digital Twin & Accessibility (`Partial` — built, pending browser pass) *(Futuristic features 25–32)*
+## Batch 6 — Matchday, Digital Twin & Accessibility (`Partial` / `Simulated` — desktop verified, mobile pending) *(Futuristic features 25–32)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 25 | Clickable digital twin map | Partial | 3D POI pins (`DigitalTwinFX.tsx` `2.01 kB` lazy) + clickable SVG concourse map |
-| 26 | Gates & entry recommendations | Partial | Auto-suggests closest gate (`A–D`) from active stand/seat with est. walk time |
-| 27 | Food & beverage demo ordering | Simulated | Mock menu & shared cart checkout (`DEMO — no real payment`) |
-| 28 | Merchandise demo booth | Simulated | Fictional jersey, scarf, cap & poster drops in shared DEMO cart |
-| 29 | Restrooms, medical & emergency exits | Partial | Filterable POI pins & SVG map overlays |
-| 30 | Parking booking & approach route | Simulated | Demo slots `P1–P4` + glowing 3D approach route tube to matching gate |
-| 31 | Accessible seats & step-free routes | Simulated | Tier 1 wheelchair bays + lime step-free route line + real-venue disclaimer |
-| 32 | Full matchday simulator | Simulated | 5-phase timeline (`Arrival → Exit`) adjusting lighting, queue & energy |
+| 25 | Clickable digital twin map | Partial | Desktop `1440×900` verified (3D POI pins + 18-pin SVG map, `0` errors); mobile `390×844` pending |
+| 26 | Gates & entry recommendations | Partial | Desktop verified (`Gate C` recommended; clicking SVG pin updated to `Gate A`); mobile pending |
+| 27 | Food & beverage demo ordering | Simulated | Desktop verified (`2 items • ₹548` DEMO order confirmation); mobile pending |
+| 28 | Merchandise demo booth | Simulated | Desktop verified (`VORTEX FC Away Jersey ₹1,799` DEMO cart); mobile pending |
+| 29 | Restrooms, medical & emergency exits | Partial | Desktop verified (`Med`, `Exit`, `All` filter chips & 3D pins); mobile pending |
+| 30 | Parking booking & approach route | Simulated | Desktop verified (`P1 North EV Lot` → Gate A cyan 3D route, `61 FPS` live); mobile pending |
+| 31 | Accessible seats & step-free routes | Simulated | Desktop verified (disclaimer + lime step-free route, `60 FPS` live); mobile pending |
+| 32 | Full matchday simulator | Simulated | Desktop verified (`5:30 PM` Golden Hour → `9:55 PM` Night + Exit pins, `42.0 FPS` avg); mobile pending |
 
-## Batch 7 — Experimental (`Partial` / `Simulated` — built, pending browser pass) *(Futuristic features 33–35)*
+## Batch 7 — Experimental (`Partial` / `Simulated` — desktop verified, mobile pending) *(Futuristic features 33–35)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 33 | WebXR VR mode | Partial | `LabsModal.tsx` (`11.82 kB` lazy) — `navigator.xr` check + stereo fallback preview |
-| 34 | AR-style navigation preview | Simulated | Compass HUD, 3 waypoints, optional explicit camera toggle w/ fallback |
-| 35 | Virtual fan lounge (simulated avatars) | Simulated | 5 animated bot avatars + custom user avatar, emotes & local chat (no multiplayer server) |
+| 33 | WebXR VR mode | Partial | Desktop verified (`navigator.xr` check + split-eye stereo fallback preview); mobile/headset pending |
+| 34 | AR-style navigation preview | Simulated | Desktop verified (compass, `AR-STYLE DEMO`, waypoint `1/3 → 2/3`); mobile/camera pending |
+| 35 | Virtual fan lounge (simulated avatars) | Simulated | Desktop verified (5 bots + `YOU` + `Cheer 🔥` chat); fixed `DevSynth` label overlap (`x:50, y:18`); mobile pending |
