@@ -130,6 +130,8 @@ export function TopBar() {
   const setExploreModalOpen = useSeatDropStore((s) => s.setExploreModalOpen);
   const smartDrawerOpen = useSeatDropStore((s) => s.smartDrawerOpen);
   const toggleSmartDrawer = useSeatDropStore((s) => s.toggleSmartDrawer);
+  const funDrawerOpen = useSeatDropStore((s) => s.funDrawerOpen);
+  const toggleFunDrawer = useSeatDropStore((s) => s.toggleFunDrawer);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -178,7 +180,7 @@ export function TopBar() {
                       ? '360° POV'
                       : drillLevel === 'vip'
                         ? 'VIP SUITE'
-                        : 'B4 • DEMO'}
+                        : 'B5 • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
@@ -272,6 +274,20 @@ export function TopBar() {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => toggleFunDrawer()}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                funDrawerOpen
+                  ? 'bg-pink text-ink border-pink shadow-[0_0_16px_rgba(255,46,147,0.55)]'
+                  : 'glass-card text-ink/90 hover:border-pink/50'
+              }`}
+              title="Atmosphere, Weather, Fireworks, Passport, Avatar, Lineup & Theme"
+            >
+              <Flame className={`w-3 h-3 ${funDrawerOpen ? 'text-ink' : 'text-pink'}`} />
+              <span>Fun</span>
+            </button>
 
             <button
               type="button"

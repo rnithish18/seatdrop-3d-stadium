@@ -21,6 +21,9 @@ const CricketVenueScene = lazy(() =>
 const ShowVenueScene = lazy(() =>
   import('./ShowVenueScene').then((m) => ({ default: m.ShowVenueScene })),
 );
+const AtmosphereFX = lazy(() =>
+  import('./AtmosphereFX').then((m) => ({ default: m.AtmosphereFX })),
+);
 
 function detectGpuRenderer(gl: { getContext: () => WebGLRenderingContext | WebGL2RenderingContext }): string {
   try {
@@ -182,7 +185,19 @@ export function StadiumScene() {
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const bloomEnabled = useSeatDropStore((s) => s.bloomEnabled);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
+  const weatherPreset = useSeatDropStore((s) => s.weatherPreset);
   const preset = LIGHTING_PRESETS[timeOfDay];
+
+  const fogColor =
+    weatherPreset === 'mist'
+      ? '#475569'
+      : weatherPreset === 'haze'
+        ? '#785A4A'
+        : weatherPreset === 'rain'
+          ? '#182235'
+          : preset.fogColor;
+  const fogNear = weatherPreset === 'mist' ? 140 : weatherPreset === 'rain' ? 220 : weatherPreset === 'haze' ? 190 : preset.fogNear;
+  const fogFar = weatherPreset === 'mist' ? 480 : weatherPreset === 'rain' ? 680 : weatherPreset === 'haze' ? 620 : preset.fogFar;
 
   const dpr: [number, number] = qualityMode === 'high' ? [1, 1.5] : [1, 1.0];
 
@@ -203,7 +218,7 @@ export function StadiumScene() {
         }}
       >
         <color attach="background" args={[preset.bg]} />
-        <fog attach="fog" args={[preset.fogColor, preset.fogNear, preset.fogFar]} />
+        <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
 
         <LightingAndFX />
         {activeMode === 'football' ? (
@@ -226,6 +241,9 @@ export function StadiumScene() {
             <ShowVenueScene />
           </Suspense>
         )}
+        <Suspense fallback={null}>
+          <AtmosphereFX />
+        </Suspense>
         <PerfReporter />
         <ReadySignal />
 

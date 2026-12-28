@@ -15,6 +15,14 @@ import {
   type FanProfile,
   type HeatmapMode,
 } from '../data/smart';
+import {
+  loadFunProgress,
+  saveFunProgress,
+  type FanAvatarConfig,
+  type FunProgress,
+  type ThemePresetId,
+  type WeatherPreset,
+} from '../data/atmosphere';
 import { getSeatRecord } from '../data/seats';
 
 export type QualityMode = 'high' | 'low';
@@ -33,6 +41,7 @@ export type ShowCamPreset =
   | 'soundboard'
   | 'balcony';
 export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
+export type FunTab = 'fx' | 'passport' | 'lineup' | 'director' | 'theme';
 export const VIP_UPGRADE_DELTA_INR = 5500;
 export const HOLD_DURATION_MS = 5 * 60 * 1000;
 
@@ -144,6 +153,20 @@ interface SeatDropState {
   holdExpiredNotice: boolean;
   fanProfile: FanProfile;
 
+  // Batch 5: Fun, Atmosphere & Rewards
+  funDrawerOpen: boolean;
+  funTab: FunTab;
+  weatherPreset: WeatherPreset;
+  fireworksActive: boolean;
+  playerHologramsActive: boolean;
+  crowdEnergy: number;
+  activeChantLabel: string | null;
+  spaceDiveActive: boolean;
+  spaceDiveSeq: number;
+  directorActive: boolean;
+  directorShotLabel: string;
+  funProgress: FunProgress;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -241,6 +264,22 @@ interface SeatDropState {
   releaseHold: (expired?: boolean) => void;
   dismissHoldExpiredNotice: () => void;
   updateFanProfile: (patch: Partial<FanProfile>) => void;
+
+  // Batch 5 actions
+  setFunDrawerOpen: (v: boolean) => void;
+  toggleFunDrawer: (tab?: FunTab) => void;
+  setFunTab: (t: FunTab) => void;
+  setWeatherPreset: (w: WeatherPreset) => void;
+  toggleFireworks: () => void;
+  togglePlayerHolograms: () => void;
+  triggerChant: (label: string, boost: number) => void;
+  startSpaceDive: () => void;
+  stopSpaceDive: () => void;
+  toggleDirector: () => void;
+  setDirectorShotLabel: (label: string) => void;
+  setThemePreset: (t: ThemePresetId) => void;
+  updateAvatar: (patch: Partial<FanAvatarConfig>) => void;
+  unlockBadge: (badgeId: string, xpBonus?: number) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -380,6 +419,19 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   holdExpiresAt: null,
   holdExpiredNotice: false,
   fanProfile: loadFanProfile(),
+
+  funDrawerOpen: false,
+  funTab: 'fx',
+  weatherPreset: 'clear',
+  fireworksActive: false,
+  playerHologramsActive: false,
+  crowdEnergy: 64,
+  activeChantLabel: null,
+  spaceDiveActive: false,
+  spaceDiveSeq: 0,
+  directorActive: false,
+  directorShotLabel: 'Hero Orbit',
+  funProgress: loadFunProgress(),
 
   setQualityMode: (mode, manual = true) =>
     set({
@@ -619,6 +671,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     set((s) => ({
       activeDrawer: s.activeDrawer === d ? 'none' : d,
       smartDrawerOpen: false,
+      funDrawerOpen: false,
       minimapOpen: s.activeDrawer === d ? s.minimapOpen : window.innerWidth >= 768 ? s.minimapOpen : false,
     })),
   setVibeTint: (vibeTint) =>
@@ -757,10 +810,23 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   setExploreModalOpen: (exploreModalOpen) => set({ exploreModalOpen }),
   selectVenue: (id) => {
     const venue = getVenueById(id);
-    set((s) => ({
+    set((s) => {
+      const nextStamps = s.funProgress.stamps.includes(venue.id)
+        ? s.funProgress.stamps
+        : [...s.funProgress.stamps, venue.id];
+      const nextProgress: FunProgress = {
+        ...s.funProgress,
+        stamps: nextStamps,
+        xp: s.funProgress.xp + (nextStamps.length > s.funProgress.stamps.length ? 60 : 0),
+      };
+      saveFunProgress(nextProgress);
+      return {
       activeVenueId: venue.id,
       activeMode: venue.mode,
       exploreModalOpen: false,
+      funProgress: nextProgress,
+      directorActive: false,
+      spaceDiveActive: false,
       drillLevel: 'bowl',
       activeStand: null,
       activeSectionKey: null,
@@ -791,7 +857,8 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       selectedZonePriceInr: venue.zones[0]?.priceInr ?? null,
       inspectOverride: null,
       camSeq: s.camSeq + 1,
-    }));
+      };
+    });
   },
   setFootballPreset: (footballPreset) =>
     set((s) => ({
@@ -832,6 +899,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       smartDrawerOpen: tab ? (s.smartDrawerOpen && s.smartTab === tab ? false : true) : !s.smartDrawerOpen,
       smartTab: tab ?? s.smartTab,
       activeDrawer: 'none',
+      funDrawerOpen: false,
     })),
   setSmartTab: (smartTab) => set({ smartTab }),
   setHeatmapMode: (heatmapMode) => set({ heatmapMode, vibeTint: heatmapMode ? null : get().vibeTint }),
@@ -865,5 +933,99 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       const next = { ...s.fanProfile, ...patch };
       saveFanProfile(next);
       return { fanProfile: next };
+    }),
+
+  setFunDrawerOpen: (funDrawerOpen) => set({ funDrawerOpen }),
+  toggleFunDrawer: (tab) =>
+    set((s) => ({
+      funDrawerOpen: tab ? (s.funDrawerOpen && s.funTab === tab ? false : true) : !s.funDrawerOpen,
+      funTab: tab ?? s.funTab,
+      activeDrawer: 'none',
+      smartDrawerOpen: false,
+    })),
+  setFunTab: (funTab) => set({ funTab }),
+  setWeatherPreset: (weatherPreset) => {
+    set({ weatherPreset });
+    get().unlockBadge('weather', 30);
+  },
+  toggleFireworks: () =>
+    set((s) => {
+      const next = !s.fireworksActive;
+      if (next) {
+        const nextBadges = s.funProgress.badges.includes('pyro')
+          ? s.funProgress.badges
+          : [...s.funProgress.badges, 'pyro'];
+        const nextProgress = {
+          ...s.funProgress,
+          badges: nextBadges,
+          xp: s.funProgress.xp + (nextBadges.length > s.funProgress.badges.length ? 40 : 0),
+        };
+        saveFunProgress(nextProgress);
+        return {
+          fireworksActive: true,
+          crowdEnergy: Math.min(100, s.crowdEnergy + 12),
+          funProgress: nextProgress,
+        };
+      }
+      return { fireworksActive: false };
+    }),
+  togglePlayerHolograms: () => {
+    const next = !get().playerHologramsActive;
+    set({ playerHologramsActive: next });
+    if (next) get().unlockBadge('holo', 35);
+  },
+  triggerChant: (label, boost) => {
+    set((s) => ({
+      activeChantLabel: label,
+      crowdEnergy: Math.min(100, s.crowdEnergy + boost),
+      chantWaveActive: true,
+      chantWaveSeq: s.chantWaveSeq + 1,
+    }));
+    get().unlockBadge('chant', 30);
+  },
+  startSpaceDive: () => {
+    set((s) => ({
+      spaceDiveActive: true,
+      spaceDiveSeq: s.spaceDiveSeq + 1,
+      directorActive: false,
+      tourActive: false,
+      funDrawerOpen: false,
+    }));
+    get().unlockBadge('space', 50);
+  },
+  stopSpaceDive: () => set({ spaceDiveActive: false }),
+  toggleDirector: () => {
+    const next = !get().directorActive;
+    set({ directorActive: next, tourActive: false, spaceDiveActive: false });
+    if (next) get().unlockBadge('director', 40);
+  },
+  setDirectorShotLabel: (directorShotLabel) => set({ directorShotLabel }),
+  setThemePreset: (theme) => {
+    set((s) => {
+      const nextProgress = { ...s.funProgress, theme };
+      saveFunProgress(nextProgress);
+      return { funProgress: nextProgress };
+    });
+    get().unlockBadge('theme', 25);
+  },
+  updateAvatar: (patch) =>
+    set((s) => {
+      const nextProgress = {
+        ...s.funProgress,
+        avatar: { ...s.funProgress.avatar, ...patch },
+      };
+      saveFunProgress(nextProgress);
+      return { funProgress: nextProgress };
+    }),
+  unlockBadge: (badgeId, xpBonus = 30) =>
+    set((s) => {
+      if (s.funProgress.badges.includes(badgeId)) return s;
+      const nextProgress = {
+        ...s.funProgress,
+        badges: [...s.funProgress.badges, badgeId],
+        xp: s.funProgress.xp + xpBonus,
+      };
+      saveFunProgress(nextProgress);
+      return { funProgress: nextProgress };
     }),
 }));

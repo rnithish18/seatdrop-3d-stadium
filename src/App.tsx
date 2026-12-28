@@ -10,6 +10,7 @@ import { TourHud } from './components/TourHud';
 import { VibePanel } from './components/VibePanel';
 import { VipCompareModal } from './components/VipCompareModal';
 import { parseSquadFromUrl } from './data/mockCheckout';
+import { THEME_PALETTES } from './data/atmosphere';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
 import { useSeatDropStore } from './store/useSeatDropStore';
 import { StadiumScene } from './three/StadiumScene';
@@ -32,6 +33,29 @@ const FloatingSeatPanel = lazy(() =>
 const SeatCompareModal = lazy(() =>
   import('./components/SeatCompareModal').then((m) => ({ default: m.SeatCompareModal })),
 );
+const FunDrawer = lazy(() =>
+  import('./components/FunDrawer').then((m) => ({ default: m.FunDrawer })),
+);
+
+function DirectorBanner() {
+  const active = useSeatDropStore((s) => s.directorActive);
+  const label = useSeatDropStore((s) => s.directorShotLabel);
+  const toggleDirector = useSeatDropStore((s) => s.toggleDirector);
+  if (!active) return null;
+  return (
+    <div className="pointer-events-auto fixed bottom-16 left-1/2 -translate-x-1/2 z-40 glass-card rounded-full px-3.5 py-1.5 flex items-center gap-2.5 text-[10px] font-mono border-pink/55">
+      <span className="text-pink font-bold">● DIRECTOR</span>
+      <span className="text-ink uppercase">{label}</span>
+      <button
+        type="button"
+        onClick={toggleDirector}
+        className="text-lime font-bold uppercase cursor-pointer hover:underline"
+      >
+        Stop
+      </button>
+    </div>
+  );
+}
 
 function GoalFlashBanner() {
   const goalMode = useSeatDropStore((s) => s.goalMode);
@@ -79,8 +103,19 @@ export default function App() {
   useKeyboardNav();
 
   const activeMode = useSeatDropStore((s) => s.activeMode);
-  // Hydrate shared ?squad=... link on initial ready load
+  const themePreset = useSeatDropStore((s) => s.funProgress.theme);
   const isReady = useSeatDropStore((s) => s.isReady);
+
+  // Apply live Theme Customizer CSS variables across the entire UI
+  useEffect(() => {
+    const p = THEME_PALETTES[themePreset] ?? THEME_PALETTES.cyber;
+    const root = document.documentElement;
+    root.style.setProperty('--color-lime', p.lime);
+    root.style.setProperty('--color-pink', p.pink);
+    root.style.setProperty('--color-cyan', p.cyan);
+    root.style.setProperty('--color-violet', p.violet);
+    root.style.setProperty('--color-violet-bright', p.violetBright);
+  }, [themePreset]);
   useEffect(() => {
     if (!isReady) return;
     const parsed = parseSquadFromUrl();
@@ -110,11 +145,13 @@ export default function App() {
       <Suspense fallback={null}>
         <ModeHud />
         <SmartDrawer />
+        <FunDrawer />
         <FloatingSeatPanel />
         <SeatCompareModal />
         <ExploreModal />
         <CheckoutModal />
       </Suspense>
+      <DirectorBanner />
       <AutoLowToast />
       <IntroOverlay />
       <LoadingScreen />

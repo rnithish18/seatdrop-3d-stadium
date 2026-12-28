@@ -117,23 +117,23 @@ Status legend:
 | 9 | Temporary seat hold countdown | Simulated | Client-side 5-minute DEMO timer (`Held 4:54` verified), auto-expiry notice |
 | 10 | Demand-based demo pricing | Simulated | Occupancy surge curve (`+0% to +28% DEMO`), toggleable `ON` / `BASE` |
 
-## Batch 5 — Fun, Games, Atmosphere & Rewards (`Not started`) *(Futuristic features 11–24)*
+## Batch 5 — Fun, Games, Atmosphere & Rewards (`Done` / `Simulated`) *(Futuristic features 11–24)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 11 | Space-to-stadium intro flight | Not started | Orbital Earth/globe dive into arena |
-| 12 | Weather presets (rain, mist, clear, haze) | Not started | Lightweight particles + fog shifts |
-| 13 | Interactive crowd chants | Not started | Web Audio rhythm, off by default |
-| 14 | Crowd energy meter | Not started | Dynamic bowl pulse & screen hype |
-| 15 | Fireworks & festival lasers | Not started | Instanced low-cost bursts |
-| 16 | Fan passport (local stamps) | Not started | Stored in `localStorage` |
-| 17 | Achievement badges | Not started | Unlocked by exploring venues/POVs |
-| 18 | Local leaderboard (demo) | Not started | Fictional demo rankings |
-| 19 | Custom fan avatar | Not started | Stylized seat/lounge avatar |
-| 20 | Theme customizer | Not started | Accent palette presets |
-| 21 | AI-style camera director | Not started | Rule-based cinematic shot sequencer |
-| 22 | Player holograms | Not started | Stylized translucent pitch markers |
-| 23 | Starting lineups / setlist panel | Not started | Fictional players & show tracks |
-| 24 | Simulated live match events feed | Not started | Goals, wickets, drop cues on timer |
+| 11 | Space-to-stadium intro flight | Done | Orbital starfield + stylized Earth globe dive via GSAP (`Space Dive` button) |
+| 12 | Weather presets (rain, mist, clear, haze) | Done | Falling rain `Points` + fog shifts (`AtmosphereFX.tsx` `5.46 kB` lazy) |
+| 13 | Interactive crowd chants | Done | Mode-specific chant pills + visual wave + optional Web Audio rhythm (sound off by default) |
+| 14 | Crowd energy meter | Simulated | Live `0–100%` gauge boosted by chants & pyro (`64% → 88%` verified) |
+| 15 | Fireworks & festival lasers | Done | Instanced burst rings + additive laser cones (`36.4 FPS` w/ all FX ON) |
+| 16 | Fan passport (local stamps) | Simulated | `localStorage` venue stamps (`Pulse Arena`, Cricket, Live Show) |
+| 17 | Achievement badges | Done | 8 unlockable badges (`Bowl Scout`, `Space Diver`, `Pyro Crew`, etc.) |
+| 18 | Local leaderboard (demo) | Simulated | Fictional peer XP rankings vs local player XP |
+| 19 | Custom fan avatar | Done | Live SVG avatar builder (jersey, cap/crown/bandana, shades/mic) saved locally |
+| 20 | Theme customizer | Done | Live CSS var swaps (`Cyber Neon`, `Solar Gold`, `Ice Matrix`, `Desi Sunset`) |
+| 21 | AI-style camera director | Simulated | Rule-based 5-shot GSAP sequencer (`● DIRECTOR` cue + Stop) |
+| 22 | Player holograms | Done | Single `InstancedMesh` 22 translucent pitch markers (4-3-3 formations) |
+| 23 | Starting lineups / setlist panel | Simulated | Fictional squads & concert setlist per active mode |
+| 24 | Simulated live match events feed | Simulated | Rotating mode-specific demo ticker clearly labeled `DEMO` |
 
 ## Batch 6 — Matchday, Digital Twin & Accessibility (`Not started`) *(Futuristic features 25–32)*
 | # | Feature | Status | Notes |
