@@ -4,6 +4,7 @@ import { formatInr, getSeatDataset } from '../data/seats';
 import {
   VIBE_META,
   findMyVibeSeats,
+  getFanPersonality,
   getSectionVibe,
   type QuizAnswers,
   type VibeMetric,
@@ -32,6 +33,8 @@ export function VibePanel() {
     height: 'mid',
   });
   const [recs, setRecs] = useState<VibeRecommendation[] | null>(null);
+  const personality = getFanPersonality(answers);
+  const updateFanProfile = useSeatDropStore((s) => s.updateFanProfile);
 
   if (activeDrawer !== 'vibe') return null;
 
@@ -41,6 +44,7 @@ export function VibePanel() {
 
   const runQuiz = () => {
     setRecs(findMyVibeSeats(answers));
+    updateFanProfile({ vibe: personality.profileVibe });
   };
 
   return (
@@ -254,6 +258,20 @@ export function VibePanel() {
 
           {recs && (
             <div className="flex flex-col gap-1.5 pt-1 border-t border-white/10">
+              <div
+                className="rounded-xl px-2.5 py-2 border border-white/15 bg-white/5 flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="text-[8px] font-mono uppercase text-muted">Fan Personality</div>
+                  <div className="font-display-tight text-lg leading-none" style={{ color: personality.color }}>
+                    {personality.title}
+                  </div>
+                  <div className="text-[9px] font-mono text-ink/80">{personality.tagline}</div>
+                </div>
+                <span className="sticker-badge text-void text-[8px] shrink-0" style={{ backgroundColor: personality.color }}>
+                  SAVED
+                </span>
+              </div>
               {recs.map((rec, i) => (
                 <div
                   key={rec.seat.id}

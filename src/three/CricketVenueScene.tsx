@@ -21,6 +21,8 @@ const CRICKET_CAM_POSES: Record<
   pavilion: { position: [0, 24, -108], target: [0, 2, 10], fov: 52 },
   sixzone: { position: [96, 44, 72], target: [0, 4, 0], fov: 58 },
   fanzone: { position: [-88, 12, 82], target: [0, 5, 0], fov: 56 },
+  sixpred: { position: [-6, 4.2, 16], target: [96, 22, 68], fov: 62 },
+  dugout: { position: [71, 2.4, 2], target: [-12, 2.2, 0], fov: 58 },
 };
 
 function createCricketFieldTexture(): THREE.CanvasTexture {

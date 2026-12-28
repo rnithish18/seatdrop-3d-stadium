@@ -44,6 +44,7 @@ const FOOTBALL_PRESET_POSES: Record<
   corner: { position: [56, 3.8, 37], target: [42, 2.2, 0], fov: 58 },
   goalline: { position: [52.6, 2.1, 21], target: [52.5, 1.6, 0], fov: 50 },
   penalty: { position: [38.5, 1.75, 0], target: [52.5, 1.5, 0], fov: 58 },
+  tactical: { position: [0, 86, 86], target: [0, 1.5, 0], fov: 46 },
 };
 
 export function CameraRig() {

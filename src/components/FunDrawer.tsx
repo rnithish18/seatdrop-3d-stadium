@@ -119,6 +119,14 @@ export function FunDrawer() {
   const funProgress = useSeatDropStore((s) => s.funProgress);
   const setThemePreset = useSeatDropStore((s) => s.setThemePreset);
   const updateAvatar = useSeatDropStore((s) => s.updateAvatar);
+  const indiaPrideActive = useSeatDropStore((s) => s.indiaPrideActive);
+  const toggleIndiaPride = useSeatDropStore((s) => s.toggleIndiaPride);
+  const festivalFusionActive = useSeatDropStore((s) => s.festivalFusionActive);
+  const toggleFestivalFusion = useSeatDropStore((s) => s.toggleFestivalFusion);
+  const xrayMode = useSeatDropStore((s) => s.xrayMode);
+  const toggleXrayMode = useSeatDropStore((s) => s.toggleXrayMode);
+  const dreamArenaName = useSeatDropStore((s) => s.dreamArenaName);
+  const setDreamArenaName = useSeatDropStore((s) => s.setDreamArenaName);
   const fanName = useSeatDropStore((s) => s.fanProfile.name);
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
 
@@ -347,6 +355,25 @@ export function FunDrawer() {
             </div>
           </div>
 
+          {/* Free Stadium Battle Pass (Zero Payments) */}
+          <div className="rounded-xl bg-white/5 border border-lime/30 p-2.5">
+            <div className="flex items-center justify-between text-[9px] mb-1">
+              <span className="font-bold text-lime uppercase">Stadium Battle Pass (Free • No Payments)</span>
+              <span className="text-cyan font-bold">
+                Lvl {Math.min(5, Math.floor(funProgress.xp / 200) + 1)}/5
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-white/10 overflow-hidden mb-1">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan via-violet to-lime transition-all"
+                style={{ width: `${Math.min(100, (funProgress.xp / 1000) * 100)}%` }}
+              />
+            </div>
+            <div className="text-[8px] text-muted">
+              {funProgress.xp}/1000 XP • Earn free rewards by exploring venues, chants, weather & POVs.
+            </div>
+          </div>
+
           {/* Fan Passport Stamps */}
           <div>
             <div className="text-[9px] text-muted uppercase mb-1">
@@ -487,6 +514,61 @@ export function FunDrawer() {
                 </button>
               );
             })}
+          </div>
+          {/* Theme Customizer + India Pride + Festival Fusion + X-Ray + Dream Stadium */}
+          <div className="grid grid-cols-3 gap-1 pt-1 border-t border-white/10">
+            <button
+              type="button"
+              onClick={toggleIndiaPride}
+              className={`py-1.5 rounded-lg text-[8px] font-bold uppercase cursor-pointer ${
+                indiaPrideActive ? 'bg-gradient-to-r from-[#FF9933] via-white to-[#138808] text-void' : 'bg-white/5 text-ink/85'
+              }`}
+            >
+              India Pride
+            </button>
+            <button
+              type="button"
+              onClick={toggleFestivalFusion}
+              className={`py-1.5 rounded-lg text-[8px] font-bold uppercase cursor-pointer ${
+                festivalFusionActive ? 'bg-amber-300 text-void' : 'bg-white/5 text-ink/85'
+              }`}
+            >
+              Festival
+            </button>
+            <button
+              type="button"
+              onClick={toggleXrayMode}
+              className={`py-1.5 rounded-lg text-[8px] font-bold uppercase cursor-pointer ${
+                xrayMode ? 'bg-cyan text-void' : 'bg-white/5 text-ink/85'
+              }`}
+            >
+              X-Ray Bowl
+            </button>
+          </div>
+
+          <div className="rounded-xl bg-white/5 border border-white/10 p-2 space-y-1.5">
+            <div className="text-[9px] text-lime uppercase font-bold">Regional Fan Culture (Fictional)</div>
+            <div className="grid grid-cols-2 gap-1 text-[8px]">
+              <div className="rounded bg-void-elev/80 p-1.5"><span className="text-amber-300 font-bold">Tamil:</span> Marina Whistle Roar</div>
+              <div className="rounded bg-void-elev/80 p-1.5"><span className="text-cyan font-bold">Telugu:</span> Deccan Dappu Beat</div>
+              <div className="rounded bg-void-elev/80 p-1.5"><span className="text-pink font-bold">Hindi:</span> Dhol & Encore Wave</div>
+              <div className="rounded bg-void-elev/80 p-1.5"><span className="text-lime font-bold">Kannada:</span> Namma Blaze Chant</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white/5 border border-white/10 p-2 space-y-1.5">
+            <div className="text-[9px] text-cyan uppercase font-bold">Dream Stadium Generator (Local)</div>
+            <input
+              type="text"
+              maxLength={26}
+              value={dreamArenaName ?? ''}
+              onChange={(e) => setDreamArenaName(e.target.value || null)}
+              placeholder="Name your dream arena..."
+              className="w-full bg-void-elev border border-white/15 rounded-lg px-2 py-1 text-[10px] text-ink outline-none"
+            />
+            {dreamArenaName && (
+              <div className="text-[8px] text-lime">Custom arena preview active: {dreamArenaName.toUpperCase()}</div>
+            )}
           </div>
         </div>
       )}

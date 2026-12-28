@@ -18,6 +18,7 @@ export function StadiumStructure() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const goalMode = useSeatDropStore((s) => s.goalMode);
   const derbyMode = useSeatDropStore((s) => s.derbyMode);
+  const xrayMode = useSeatDropStore((s) => s.xrayMode);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const venue = getVenueById(activeVenueId);
   const reducedMotion = useReducedMotion();
@@ -350,7 +351,14 @@ export function StadiumStructure() {
 
       {/* Exterior Shell & Sculptural Vertical Fins */}
       <mesh geometry={geometries.outerShell}>
-        <meshStandardMaterial color="#231D3D" roughness={0.58} metalness={0.42} />
+        <meshStandardMaterial
+          color={xrayMode ? '#22D3EE' : '#231D3D'}
+          roughness={0.58}
+          metalness={0.42}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.16 : 1}
+          wireframe={xrayMode}
+        />
       </mesh>
       <mesh geometry={geometries.outerBandLow}>
         <meshStandardMaterial
@@ -377,10 +385,13 @@ export function StadiumStructure() {
       {/* Floating Roof Canopy (DoubleSide so visible from above AND from inside upper seats) */}
       <mesh geometry={geometries.roofTop}>
         <meshStandardMaterial
-          color="#211C38"
+          color={xrayMode ? '#8B5CF6' : '#211C38'}
           roughness={0.56}
           metalness={0.42}
           side={THREE.DoubleSide}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.18 : 1}
+          wireframe={xrayMode}
         />
       </mesh>
       <mesh geometry={geometries.roofOuterEdge}>

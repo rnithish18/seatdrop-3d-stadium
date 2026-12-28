@@ -21,6 +21,7 @@ const SHOW_CAM_POSES: Record<
   backstage: { position: [-88, 10, 26], target: [-56, 8, 0], fov: 56 },
   soundboard: { position: [30, 5.5, 0], target: [-56, 12, 0], fov: 56 },
   balcony: { position: [62, 34, 58], target: [-46, 10, 0], fov: 56 },
+  entrance: { position: [-62, 4.8, 0], target: [-18, 2.2, 0], fov: 68 },
 };
 
 function createLedWallTexture(artist: string, theme: ShowTheme): THREE.CanvasTexture {
@@ -74,6 +75,8 @@ export function ShowVenueScene() {
   const showCamSeq = useSeatDropStore((s) => s.showCamSeq);
   const wristbandWave = useSeatDropStore((s) => s.wristbandWave);
   const showFlashlights = useSeatDropStore((s) => s.showFlashlights);
+  const stageDropActive = useSeatDropStore((s) => s.stageDropActive);
+  const lightShowRainbow = useSeatDropStore((s) => s.lightShowRainbow);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
@@ -187,6 +190,11 @@ export function ShowVenueScene() {
         if (showFlashlights && (i % 3 === 0)) {
           const twinkle = 0.65 + 0.35 * Math.sin(t * 7 + i * 1.1);
           cTmp.copy(cFlash).multiplyScalar(twinkle * 1.35);
+        } else if (lightShowRainbow) {
+          cTmp.setHSL((s.ang / (Math.PI * 2) + t * 0.35 + 1) % 1, 0.95, 0.56);
+        } else if (stageDropActive) {
+          const flash = Math.floor(t * 10) % 2 === 0 ? 1.55 : 0.7;
+          cTmp.copy(cB).multiplyScalar(flash);
         } else if (wristbandWave) {
           const w = 0.5 + 0.5 * Math.sin(s.ang * 3.5 - t * 3.6 + s.tier * 0.8);
           cTmp.copy(cA).lerp(cB, w);

@@ -256,12 +256,15 @@ export function SeatsLayer() {
   const demandPricingEnabled = useSeatDropStore((s) => s.demandPricingEnabled);
   const holdSeatIndex = useSeatDropStore((s) => s.holdSeatIndex);
   const derbyMode = useSeatDropStore((s) => s.derbyMode);
+  const indiaPrideActive = useSeatDropStore((s) => s.indiaPrideActive);
+  const festivalFusionActive = useSeatDropStore((s) => s.festivalFusionActive);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
   const clearHover = useSeatDropStore((s) => s.clearHover);
   const prevVibeTintRef = useRef<string | null>(null);
   const prevHeatmapRef = useRef<string>('');
   const prevDerbyRef = useRef<string>('');
+  const prevFlagRef = useRef<string>('');
   const prevQualityRef = useRef<string>(qualityMode);
 
   // O(1) lookup for Smart Heatmap overlay across all 60,304 seats (0 extra draw calls)
@@ -326,13 +329,16 @@ export function SeatsLayer() {
     const heatmapChanged = prevHeatmapRef.current !== heatmapKey;
     const derbyKey = derbyMode ? activeVenueId : '';
     const derbyChanged = prevDerbyRef.current !== derbyKey;
+    const flagKey = `${indiaPrideActive ? 1 : 0}-${festivalFusionActive ? 1 : 0}`;
+    const flagChanged = prevFlagRef.current !== flagKey;
     prevStandDimRef.current = activeStandDimKey;
     prevVibeTintRef.current = vibeTint;
     prevHeatmapRef.current = heatmapKey;
     prevDerbyRef.current = derbyKey;
+    prevFlagRef.current = flagKey;
     const venue = getVenueById(activeVenueId);
 
-    // Only rewrite all 60k slots if standDim/vibeTint/heatmap/derby changed, or if qualityMode changed WITH active tint/dim
+    // Only rewrite all 60k slots if standDim/vibeTint/heatmap/derby/flag changed, or if qualityMode changed WITH active tint/dim
     const qualityChanged = prevQualityRef.current !== qualityMode;
     prevQualityRef.current = qualityMode;
     if (
@@ -340,7 +346,8 @@ export function SeatsLayer() {
       vibeTintChanged ||
       heatmapChanged ||
       derbyChanged ||
-      (qualityChanged && (activeStandDimKey || vibeTint || heatmapMode || derbyMode))
+      flagChanged ||
+      (qualityChanged && (activeStandDimKey || vibeTint || heatmapMode || derbyMode || indiaPrideActive || festivalFusionActive))
     ) {
       for (let bIdx = 0; bIdx < ds.batches.length; bIdx++) {
         const h = handles[bIdx];
@@ -354,7 +361,12 @@ export function SeatsLayer() {
             : venue.accentSecondary;
         for (let slot = 0; slot < batch.count; slot++) {
           const gi = batch.globalIndices[slot];
-          if (heatmapMode && batch.status[slot] !== STATUS_SOLD) {
+          if (indiaPrideActive && batch.status[slot] !== STATUS_SOLD) {
+            tmpCol.set(batch.tierId === 3 ? '#FF9933' : batch.tierId === 2 ? '#FFFFFF' : '#138808').multiplyScalar(mult);
+          } else if (festivalFusionActive && batch.status[slot] !== STATUS_SOLD) {
+            const festCols = ['#FACC15', '#FF2E93', '#22D3EE', '#F97316', '#A855F7'];
+            tmpCol.set(festCols[(gi + batch.tierId) % festCols.length]).multiplyScalar(mult);
+          } else if (heatmapMode && batch.status[slot] !== STATUS_SOLD) {
             const hex = heatmapHexByMode[heatmapMode][ds.blockIdx[gi] * 3 + (batch.tierId - 1)];
             tmpCol.set(hex ?? '#22D3EE').multiplyScalar(mult);
           } else if (vibeTint && batch.status[slot] !== STATUS_SOLD) {
@@ -528,6 +540,8 @@ export function SeatsLayer() {
     demandPricingEnabled,
     holdSeatIndex,
     derbyMode,
+    indiaPrideActive,
+    festivalFusionActive,
     activeVenueId,
     squadSeatIndices,
     qualityMode,

@@ -137,6 +137,7 @@ export function TopBar() {
   const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
   const toggleMatchdayDrawer = useSeatDropStore((s) => s.toggleMatchdayDrawer);
   const setLabsModalOpen = useSeatDropStore((s) => s.setLabsModalOpen);
+  const dreamArenaName = useSeatDropStore((s) => s.dreamArenaName);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -189,7 +190,12 @@ export function TopBar() {
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
-              {activeVenueId === 'pulse-arena' ? (
+              {dreamArenaName ? (
+                <>
+                  <span className="text-lime">{dreamArenaName.toUpperCase()}</span>
+                  <span className="ml-1 text-muted">(Dream Arena • DEMO)</span>
+                </>
+              ) : activeVenueId === 'pulse-arena' ? (
                 <>
                   <span className="text-violet-bright">{MATCH.home.name}</span>
                   <span className="mx-1 text-pink">VS</span>

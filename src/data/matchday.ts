@@ -92,11 +92,11 @@ export interface ShopItem {
 }
 
 export const FOOD_MENU: ShopItem[] = [
-  { id: 'fd-fries', kind: 'food', name: 'Peri-Peri Masala Fries', priceInr: 249, pickupPoi: 'F1 NE Bites', tag: 'HOT' },
-  { id: 'fd-nachos', kind: 'food', name: 'Neon Cheese Nachos', priceInr: 299, pickupPoi: 'F2 SW Cantina', tag: 'POPULAR' },
-  { id: 'fd-wrap', kind: 'food', name: 'Loaded Paneer Wrap', priceInr: 329, pickupPoi: 'F1 NE Bites', tag: 'VEG' },
-  { id: 'fd-coffee', kind: 'food', name: 'Filter Cold Coffee', priceInr: 199, pickupPoi: 'F2 SW Cantina', tag: 'CHILL' },
-  { id: 'fd-soda', kind: 'food', name: 'Lime Electrolyte Soda', priceInr: 129, pickupPoi: 'F1 NE Bites', tag: 'HYDRATE' },
+  { id: 'fd-vada', kind: 'food', name: 'Mumbai Vada Pav Duo', priceInr: 149, pickupPoi: 'F2 SW Cantina', tag: 'STREET' },
+  { id: 'fd-bajji', kind: 'food', name: 'Mirchi Bajji Basket (Telugu Classic)', priceInr: 179, pickupPoi: 'F1 NE Bites', tag: 'SPICY' },
+  { id: 'fd-roll', kind: 'food', name: 'Kolkata Paneer Kathi Roll', priceInr: 249, pickupPoi: 'F1 NE Bites', tag: 'ROLL' },
+  { id: 'fd-dabeli', kind: 'food', name: 'Kutchi Dabeli Crunch', priceInr: 159, pickupPoi: 'F2 SW Cantina', tag: 'LOCAL' },
+  { id: 'fd-coffee', kind: 'food', name: 'Madras Filter Cold Coffee', priceInr: 199, pickupPoi: 'F2 SW Cantina', tag: 'CHILL' },
 ];
 
 export const MERCH_ITEMS: ShopItem[] = [
@@ -111,6 +111,15 @@ export const ALL_SHOP_ITEMS: ShopItem[] = [...FOOD_MENU, ...MERCH_ITEMS];
 export function getClosestGate(stand: StandId | null): TwinPoi {
   const hint = stand ?? 'S';
   return TWIN_POIS.find((p) => p.category === 'gate' && p.standHint === hint) ?? TWIN_POIS[2];
+}
+
+export function getSmartGateQueues(): Array<{ id: string; label: string; waitMin: number; status: string }> {
+  return [
+    { id: 'gate-a', label: 'Gate A (North)', waitMin: 4, status: 'FAST' },
+    { id: 'gate-b', label: 'Gate B (East)', waitMin: 2, status: 'CLEAR' },
+    { id: 'gate-c', label: 'Gate C (South)', waitMin: 7, status: 'BUSY' },
+    { id: 'gate-d', label: 'Gate D (West)', waitMin: 3, status: 'FAST' },
+  ];
 }
 
 export interface MatchdayPhaseInfo {

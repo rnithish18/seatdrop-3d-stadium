@@ -19,6 +19,7 @@ import {
   PARKING_SLOTS,
   TWIN_POIS,
   getClosestGate,
+  getSmartGateQueues,
   type TwinCategory,
 } from '../data/matchday';
 import { useSeatDropStore, type MatchdayTab } from '../store/useSeatDropStore';
@@ -62,6 +63,8 @@ export function MatchdayDrawer() {
   const setAccessibleRouteActive = useSeatDropStore((s) => s.setAccessibleRouteActive);
   const matchdayPhase = useSeatDropStore((s) => s.matchdayPhase);
   const setMatchdayPhase = useSeatDropStore((s) => s.setMatchdayPhase);
+  const eraMode = useSeatDropStore((s) => s.eraMode);
+  const setEraMode = useSeatDropStore((s) => s.setEraMode);
   const setTimeOfDay = useSeatDropStore((s) => s.setTimeOfDay);
   const demoCart = useSeatDropStore((s) => s.demoCart);
   const addCartItem = useSeatDropStore((s) => s.addCartItem);
@@ -216,6 +219,20 @@ export function MatchdayDrawer() {
             <div className="font-bold text-ink">{selectedPoi.label}</div>
             <div className="text-[9px] text-muted mt-0.5">{selectedPoi.note}</div>
           </div>
+
+          <div className="rounded-xl bg-white/5 border border-white/10 p-2">
+            <div className="text-[8px] uppercase text-lime font-bold mb-1">Smart Entry Gate Queues (est.)</div>
+            <div className="grid grid-cols-2 gap-1 text-[8px]">
+              {getSmartGateQueues().map((g) => (
+                <div key={g.id} className="flex justify-between rounded bg-void-elev/80 px-1.5 py-1">
+                  <span className="truncate">{g.label.split(' ')[1]}</span>
+                  <span className={g.status === 'CLEAR' ? 'text-lime font-bold' : g.status === 'BUSY' ? 'text-pink' : 'text-cyan'}>
+                    {g.waitMin}m • {g.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -348,9 +365,26 @@ export function MatchdayDrawer() {
         </div>
       )}
 
-      {/* FULL MATCHDAY SIMULATOR */}
+      {/* FULL MATCHDAY TIME MACHINE */}
       {tab === 'sim' && (
         <div className="flex flex-col gap-2.5 font-mono text-[10px]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[9px] text-muted">Era:</span>
+            <div className="grid grid-cols-3 gap-1 flex-1">
+              {(['2020', '2026', '2035'] as const).map((era) => (
+                <button
+                  key={era}
+                  type="button"
+                  onClick={() => setEraMode(era)}
+                  className={`py-1 rounded-lg text-[9px] font-bold uppercase cursor-pointer ${
+                    eraMode === era ? 'bg-violet text-ink' : 'bg-white/5 text-muted'
+                  }`}
+                >
+                  {era === '2020' ? '2020 Retro' : era === '2026' ? '2026 Now' : '2035 Future'}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="text-[9px] text-muted">
             Step through a simulated matchday timeline (adjusts lighting & crowd flow).
           </div>

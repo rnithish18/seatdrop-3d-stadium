@@ -32,6 +32,7 @@ export function FloatingSeatPanel() {
   const holdExpiresAt = useSeatDropStore((s) => s.holdExpiresAt);
   const holdSeat = useSeatDropStore((s) => s.holdSeat);
   const releaseHold = useSeatDropStore((s) => s.releaseHold);
+  const teleportToSeat = useSeatDropStore((s) => s.teleportToSeat);
   const holdExpiredNotice = useSeatDropStore((s) => s.holdExpiredNotice);
   const dismissHoldExpiredNotice = useSeatDropStore((s) => s.dismissHoldExpiredNotice);
 
@@ -199,6 +200,15 @@ export function FloatingSeatPanel() {
             {compareSeatB === targetIdx ? 'Seat B ✓' : 'Pin B'}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => teleportToSeat(targetIdx)}
+          className="w-full rounded-xl bg-violet hover:brightness-110 text-ink py-1.5 text-[10px] font-mono font-bold uppercase cursor-pointer transition"
+          title="Instant warp into 360° Seat POV (skips camera flight)"
+        >
+          ⚡ Teleport to Seat
+        </button>
 
         <button
           type="button"

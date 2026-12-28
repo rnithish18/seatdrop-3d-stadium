@@ -153,3 +153,62 @@ Status legend:
 | 33 | WebXR VR mode | Partial | Desktop verified (`navigator.xr` check + split-eye stereo fallback preview); mobile/headset pending |
 | 34 | AR-style navigation preview | Simulated | Desktop verified (compass, `AR-STYLE DEMO`, waypoint `1/3 → 2/3`); mobile/camera pending |
 | 35 | Virtual fan lounge (simulated avatars) | Simulated | Desktop verified (5 bots + `YOU` + `Cheer 🔥` chat); fixed `DevSynth` label overlap (`x:50, y:18`); mobile pending |
+
+---
+
+## Groups A–F Expansion (`Partial` / `Simulated` — built, pending browser pass)
+> Single shared booking engine: `src/data/bookingEngine.ts` (Football, Cricket & Live Shows). Zero `CSK`/`MI`/`RCB`/`KKR` branding. Zero backend / zero paid APIs.
+
+### Group A — Social
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Seat Flex card | Simulated | Upgraded `HolographicTicket` & story PNG with View Score `est.` & flex headline (`MAIN CHARACTER VIEW`, `LOCKED IN & LOUD`) |
+| Fan Personality quiz | Simulated | Upgraded `"Find my vibe"` quiz in `VibePanel` (`ULTRA ROARER`, `BUDGET LEGEND`, `GOLDEN HOUR SNIPER`, `TACTICAL BRAIN`) |
+| Seat Roulette (free, no gambling) | Partial | Spins random open seat under `maxBudgetInr` inside `SmartDrawer` (`For You` tab) |
+| Stadium Battle Pass (no payments) | Simulated | 5-level free XP track inside `FunDrawer` (`XP` tab) earned by exploring |
+| Squad Drop | Simulated | Upgraded `SquadPanel` shareable fixed-seed link (`no live multiplayer server`) |
+
+### Group B — Cricket
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Six Hunter | Simulated | `Six Zone` overlay readout (`68% est. catch zone, deep mid-wicket`) |
+| Six Prediction POV | Partial | New `Six Pred` camera tracing crease → upper landing deck |
+| Fan Army zones | Partial | `Fan Army` preset + labeled Home (`E/N`) vs Away (`W/S`) zones |
+| Six Mode | Partial | Upgraded `Hit Six!` celebration (`SIX MODE • 98m est.`) |
+| Dugout Insider | Partial | New `Dugout` camera preset looking across the 22-yard pitch |
+
+### Group C — Football
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Goal Cam | Partial | Low behind-the-net `Goal View` preset |
+| Ultra Fan Zone | Partial | Glowing `Ultras` end zones + Derby night banner |
+| Penalty Experience | Simulated | `Take Penalty` jumps to spot-kick POV & fires ball arc |
+| Tactical View | Partial | New elevated `Tactical` broadcast drone preset (pairs w/ Player Holograms) |
+| Derby Night | Partial | Upgraded `Derby Night ON` split-bowl + roof halo accents |
+
+### Group D — Live Shows
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Stage Drop | Partial | Strobe pulse + crowd energy spike (`Drop LIVE!`) |
+| Front Row or Nothing | Partial | Barricade rail preset + remaining count |
+| Human Light Show | Partial | New `Light Show` rainbow wristband wave across stands |
+| Artist Entrance | Partial | New `Entrance` camera tracing backstage → thrust catwalk |
+| Memory Unlock | Simulated | Saving Live Show ticket unlocks local memory badge + `UNLOCKED MEMORY` stamp |
+
+### Group E — India
+| Feature | Status | Notes |
+| --- | --- | --- |
+| India Pride lighting & waves | Partial | Optional Saffron/White/Green 3-tier wave across 60,304 seats (`0` extra draw calls) |
+| Street Food Map | Simulated | Upgraded menu w/ regional stalls (Vada Pav, Mirchi Bajji, Kathi Roll, Dabeli, Filter Coffee) |
+| Regional Fan Culture (Tamil, Telugu, Hindi, Kannada) | Simulated | Added `Telugu` filter + fictional culture cards (zero official IPL teams) |
+| Smart Entry Gate | Simulated | Added simulated queue wait comparison across Gates A–D (`est.`) |
+| Festival Fusion | Partial | Optional multi-color celebratory bowl burst toggle |
+
+### Group F — Futuristic
+| Feature | Status | Notes |
+| --- | --- | --- |
+| SeatDrop AI Bestie | Simulated | Upgraded rule-based local assistant (`no paid LLM API`) + X-Ray shortcut |
+| Stadium X-Ray | Partial | Translucent wireframe roof & outer shell revealing all 3 tiers & VIP ring |
+| Teleport to Your Seat | Partial | Instant zero-motion warp into 360° Seat POV (`FloatingSeatPanel`) |
+| Dream Stadium Generator | Simulated | Local custom arena name + live palette preview in `FunDrawer` (`Theme`) |
+| Matchday Time Machine | Simulated | Era selector (`2020 Retro` / `2026 Now` / `2035 Future`) + 5-phase timeline |

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, Crown, Download, Ticket, X } from 'lucide-react';
 import {
-  buildCollectibleStub,
   loadCollectibles,
   saveCollectible,
   type CollectibleStub,
 } from '../data/collectibles';
-import { calcSquadPricing } from '../data/mockCheckout';
+import { buildUnifiedBookingStub } from '../data/bookingEngine';
 import { formatInr, getSeatDataset, getSeatRecord } from '../data/seats';
-import { getVenueById, SHOW_THEME_META } from '../data/venues';
 import {
   VIP_UPGRADE_DELTA_INR,
   useSeatDropStore,
@@ -36,7 +34,7 @@ export function CheckoutModal() {
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
   const showTheme = useSeatDropStore((s) => s.showTheme);
-  const venue = getVenueById(activeVenueId);
+  const demandPricingEnabled = useSeatDropStore((s) => s.demandPricingEnabled);
 
   const [savedList, setSavedList] = useState<CollectibleStub[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -53,62 +51,24 @@ export function CheckoutModal() {
   }, [ticketModalOpen]);
 
   const activeStub = useMemo(() => {
-    if (activeMode !== 'football') {
-      const zone = venue.zones.find((z) => z.id === selectedZoneId) ?? venue.zones[0];
-      const themeLabel =
-        activeMode === 'show' ? SHOW_THEME_META[showTheme].label.toUpperCase() : 'CRICKET';
-      return {
-        id: `SD-LOCAL-${venue.id}-${zone.id}-${Date.now().toString(36).toUpperCase()}`,
-        seatId: `${venue.id.slice(0, 6).toUpperCase()}-${zone.id.toUpperCase()}`,
-        editionNumber: (zone.seatsLeft % 900) + 12,
-        totalSupply: Math.max(1200, zone.seatsLeft + 2500),
-        rarity: zone.badge === 'BACKSTAGE' || zone.badge === 'VIP' || zone.badge === 'VIP DECK' ? 'PLATINUM' as const : 'HOLO' as const,
-        rarityColor: zone.badge === 'VIP' || zone.badge === 'VIP DECK' ? '#F5B942' : '#C6FF00',
-        seatLabel: `${zone.label.toUpperCase()}`,
-        priceInr: zone.priceInr,
-        isVip: zone.id === 'vipdeck' || zone.id === 'pavilion',
-        isSquad: false,
-        vibeTag: activeMode === 'show' ? `MEMORY TICKET • ${themeLabel}` : 'CRICKET PASS • DEMO',
-        droppedAt: new Date().toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
-        povSnapshot: seatPovSnapshot,
-        eventTitle: venue.eventTitle,
-        venueName: `${venue.name} • ${venue.city}`,
-        subtitle: venue.inspiredBy,
-        modeLabel: activeMode === 'show' ? 'LIVE SHOW MEMORY' : 'CRICKET PASS',
-        footerNote: venue.showDetails?.acousticNote ?? 'Fictional match & demo QR only',
-      };
-    }
-
-    const rec = getSeatRecord(targetSeatIdx);
-    const hasSquad = ticketMode === 'squad' && squadSeatIndices.length > 1;
-    const baseTotal = hasSquad
-      ? calcSquadPricing(squadSeatIndices, familyMode, kidCount).total
-      : rec.priceInr;
-    const priceInr = isVipUpgraded ? baseTotal + VIP_UPGRADE_DELTA_INR : baseTotal;
-    const stub = buildCollectibleStub(targetSeatIdx, {
-      totalSupply: ds.totalSeats,
+    return buildUnifiedBookingStub({
+      mode: activeMode,
+      venueId: activeVenueId,
+      seatIndex: targetSeatIdx,
+      selectedZoneId,
+      showTheme,
       isVip: isVipUpgraded,
-      priceInr,
-      squadIndices: hasSquad ? squadSeatIndices : undefined,
+      isSquad: ticketMode === 'squad',
+      squadIndices: squadSeatIndices,
+      familyMode,
+      kidCount,
+      demandPricingEnabled,
+      vipDeltaInr: VIP_UPGRADE_DELTA_INR,
       povSnapshot: isVipUpgraded ? vipPovSnapshot ?? seatPovSnapshot : seatPovSnapshot,
     });
-    if (activeVenueId !== 'pulse-arena') {
-      return {
-        ...stub,
-        eventTitle: venue.eventTitle,
-        venueName: `${venue.name} • ${venue.city}`,
-        subtitle: venue.inspiredBy,
-      };
-    }
-    return stub;
   }, [
     activeMode,
     activeVenueId,
-    venue,
     selectedZoneId,
     showTheme,
     targetSeatIdx,
@@ -116,8 +76,8 @@ export function CheckoutModal() {
     squadSeatIndices,
     familyMode,
     kidCount,
+    demandPricingEnabled,
     isVipUpgraded,
-    ds.totalSeats,
     seatPovSnapshot,
     vipPovSnapshot,
   ]);
@@ -141,7 +101,14 @@ export function CheckoutModal() {
   const handleSaveCollectible = () => {
     const next = saveCollectible(activeStub);
     setSavedList(next);
-    setStatusMsg('Saved to local My Drops vault (no blockchain / no NFT)!');
+    if (activeMode === 'show') {
+      useSeatDropStore.getState().unlockBadge('explorer', 25);
+    }
+    setStatusMsg(
+      activeMode === 'show'
+        ? 'Memory Unlocked & saved locally (no blockchain / no NFT)!'
+        : 'Saved to local My Drops vault (no blockchain / no NFT)!',
+    );
   };
 
   const handleVipClick = () => {

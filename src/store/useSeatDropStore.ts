@@ -30,9 +30,9 @@ export type QualityMode = 'high' | 'low';
 export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
 export type ActiveDrawer = 'none' | 'vibe' | 'squad';
 export type GoalTargetSide = 'left' | 'right';
-export type FootballPreset = 'none' | 'goal' | 'midfield' | 'corner' | 'goalline' | 'penalty';
+export type FootballPreset = 'none' | 'goal' | 'midfield' | 'corner' | 'goalline' | 'penalty' | 'tactical';
 export type CricketOverlay = 'none' | 'boundary' | 'sixzone' | 'fanzones';
-export type CricketCamPreset = 'overview' | 'pitch' | 'bowler' | 'pavilion' | 'sixzone' | 'fanzone';
+export type CricketCamPreset = 'overview' | 'pitch' | 'bowler' | 'pavilion' | 'sixzone' | 'fanzone' | 'sixpred' | 'dugout';
 export type ShowCamPreset =
   | 'overview'
   | 'frontrow'
@@ -40,7 +40,8 @@ export type ShowCamPreset =
   | 'vipdeck'
   | 'backstage'
   | 'soundboard'
-  | 'balcony';
+  | 'balcony'
+  | 'entrance';
 export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
 export type FunTab = 'fx' | 'passport' | 'lineup' | 'director' | 'theme';
 export type MatchdayTab = 'twin' | 'food' | 'merch' | 'parking' | 'access' | 'sim';
@@ -137,6 +138,14 @@ interface SeatDropState {
   showCamSeq: number;
   wristbandWave: boolean;
   showFlashlights: boolean;
+  stageDropActive: boolean;
+  lightShowRainbow: boolean;
+  // Group E & F
+  indiaPrideActive: boolean;
+  festivalFusionActive: boolean;
+  xrayMode: boolean;
+  dreamArenaName: string | null;
+  eraMode: '2020' | '2026' | '2035';
   selectedZoneId: string | null;
   selectedZoneLabel: string | null;
   selectedZonePriceInr: number | null;
@@ -266,6 +275,14 @@ interface SeatDropState {
   setShowCamPreset: (p: ShowCamPreset) => void;
   toggleWristbandWave: () => void;
   toggleShowFlashlights: () => void;
+  toggleStageDrop: () => void;
+  toggleLightShowRainbow: () => void;
+  toggleIndiaPride: () => void;
+  toggleFestivalFusion: () => void;
+  toggleXrayMode: () => void;
+  setDreamArenaName: (name: string | null) => void;
+  setEraMode: (era: '2020' | '2026' | '2035') => void;
+  teleportToSeat: (globalIndex: number) => void;
   selectVenueZone: (zone: { id: string; label: string; priceInr: number } | null) => void;
 
   // Batch 4 actions
@@ -438,6 +455,13 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   showCamSeq: 0,
   wristbandWave: true,
   showFlashlights: false,
+  stageDropActive: false,
+  lightShowRainbow: false,
+  indiaPrideActive: false,
+  festivalFusionActive: false,
+  xrayMode: false,
+  dreamArenaName: null,
+  eraMode: '2026',
   selectedZoneId: initialVenue.zones[0]?.id ?? null,
   selectedZoneLabel: initialVenue.zones[0]?.label ?? null,
   selectedZonePriceInr: initialVenue.zones[0]?.priceInr ?? null,
@@ -936,6 +960,31 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     set((s) => ({ showCamPreset, showCamSeq: s.showCamSeq + 1 })),
   toggleWristbandWave: () => set((s) => ({ wristbandWave: !s.wristbandWave })),
   toggleShowFlashlights: () => set((s) => ({ showFlashlights: !s.showFlashlights })),
+  toggleStageDrop: () => set((s) => ({ stageDropActive: !s.stageDropActive, crowdEnergy: Math.min(100, s.crowdEnergy + 15) })),
+  toggleLightShowRainbow: () => set((s) => ({ lightShowRainbow: !s.lightShowRainbow })),
+  toggleIndiaPride: () => set((s) => ({ indiaPrideActive: !s.indiaPrideActive })),
+  toggleFestivalFusion: () => set((s) => ({ festivalFusionActive: !s.festivalFusionActive })),
+  toggleXrayMode: () => set((s) => ({ xrayMode: !s.xrayMode })),
+  setDreamArenaName: (dreamArenaName) => set({ dreamArenaName }),
+  setEraMode: (eraMode) => set({ eraMode }),
+  teleportToSeat: (globalIndex) => {
+    const rec = getSeatRecord(globalIndex);
+    set((s) => ({
+      drillLevel: 'pov',
+      activeStand: rec.stand,
+      activeSectionKey: rec.sectionKey,
+      activeRow: rec.row,
+      selectedSeatIndex: globalIndex,
+      hoveredSeatIndex: null,
+      minimapTier: rec.tier,
+      activeDrawer: 'none',
+      smartDrawerOpen: false,
+      funDrawerOpen: false,
+      matchdayDrawerOpen: false,
+      inspectOverride: null,
+      camSeq: s.camSeq + 1,
+    }));
+  },
   selectVenueZone: (zone) =>
     set({
       selectedZoneId: zone?.id ?? null,

@@ -11,7 +11,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { formatInr, getSeatRecord } from '../data/seats';
+import { formatInr, getSeatDataset, getSeatRecord } from '../data/seats';
 import {
   HEATMAP_META,
   answerAssistantQuery,
@@ -104,6 +104,8 @@ export function SmartDrawer() {
   const fanProfile = useSeatDropStore((s) => s.fanProfile);
   const updateFanProfile = useSeatDropStore((s) => s.updateFanProfile);
   const selectSeat = useSeatDropStore((s) => s.selectSeat);
+  const xrayMode = useSeatDropStore((s) => s.xrayMode);
+  const toggleXrayMode = useSeatDropStore((s) => s.toggleXrayMode);
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
 
   const [query, setQuery] = useState('');
@@ -118,6 +120,25 @@ export function SmartDrawer() {
     },
   ]);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [rouletteMsg, setRouletteMsg] = useState<string | null>(null);
+
+  const spinSeatRoulette = () => {
+    const ds = getSeatDataset();
+    const matches: number[] = [];
+    for (let gi = 0; gi < ds.totalSeats; gi += 7) {
+      if (ds.status[gi] === 0 && ds.priceInr[gi] <= fanProfile.maxBudgetInr) {
+        matches.push(gi);
+      }
+    }
+    if (matches.length === 0) {
+      setRouletteMsg('No open seats under your budget — raise max budget in Profile.');
+      return;
+    }
+    const pick = matches[Math.floor(Math.random() * matches.length)];
+    const rec = getSeatRecord(pick);
+    setRouletteMsg(`Surprise pick: ${rec.blockCode} • R${rec.row} • S${rec.number} (${formatInr(rec.priceInr)}) — free finder, no gambling!`);
+    selectSeat(pick);
+  };
 
   const searchResults = useMemo(
     () => searchSeats(query, fanProfile, demandPricingEnabled, 6),
@@ -276,7 +297,7 @@ export function SmartDrawer() {
         </div>
       )}
 
-      {/* RECOMMENDER */}
+      {/* RECOMMENDER + FREE SEAT ROULETTE */}
       {tab === 'rec' && (
         <div className="flex flex-col gap-2">
           <div className="text-[10px] font-mono text-muted">
@@ -284,6 +305,18 @@ export function SmartDrawer() {
             {formatInr(fanProfile.maxBudgetInr)} • vibe{' '}
             <span className="text-cyan uppercase">{fanProfile.vibe}</span>
           </div>
+          <button
+            type="button"
+            onClick={spinSeatRoulette}
+            className="w-full rounded-xl bg-gradient-to-r from-violet via-pink to-lime text-void font-mono text-[10px] font-bold uppercase tracking-wider py-2 cursor-pointer hover:brightness-110 transition"
+          >
+            🎲 Seat Roulette (Free • Under {formatInr(fanProfile.maxBudgetInr)})
+          </button>
+          {rouletteMsg && (
+            <div className="text-[9px] font-mono text-lime bg-lime/10 border border-lime/25 rounded-lg px-2 py-1">
+              {rouletteMsg}
+            </div>
+          )}
           <div className="flex flex-col gap-1.5">
             {recs.map((item) => (
               <SeatResultRow key={item.seat.id} item={item} />
@@ -377,11 +410,20 @@ export function SmartDrawer() {
         </div>
       )}
 
-      {/* LOCAL RULE-BASED STADIUM ASSISTANT */}
+      {/* LOCAL RULE-BASED STADIUM ASSISTANT (AI BESTIE) */}
       {tab === 'chat' && (
         <div className="flex flex-col gap-2">
-          <div className="text-[9px] font-mono text-amber-200/90 bg-amber-300/10 border border-amber-300/20 rounded-lg px-2 py-1">
-            Local rule-based assistant • No external LLM / paid API
+          <div className="flex items-center justify-between gap-2 text-[9px] font-mono text-amber-200/90 bg-amber-300/10 border border-amber-300/20 rounded-lg px-2 py-1">
+            <span>SeatDrop AI Bestie • Rule-based local bot (no paid LLM API)</span>
+            <button
+              type="button"
+              onClick={toggleXrayMode}
+              className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase cursor-pointer shrink-0 ${
+                xrayMode ? 'bg-cyan text-void' : 'bg-white/10 text-ink'
+              }`}
+            >
+              {xrayMode ? 'X-Ray ON' : 'X-Ray'}
+            </button>
           </div>
           <div className="flex flex-wrap gap-1">
             {QUICK_PROMPTS.map((p) => (

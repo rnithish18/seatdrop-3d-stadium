@@ -220,6 +220,10 @@ export function SquadPanel() {
             </div>
           </div>
 
+          <div className="text-[9px] font-mono text-amber-200/85 bg-amber-300/10 border border-amber-300/20 rounded-lg px-2 py-1">
+            SQUAD DROP • Share link syncs exact seats (fixed seed, no live multiplayer server)
+          </div>
+
           <button
             type="button"
             onClick={copyShare}

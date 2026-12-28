@@ -28,20 +28,24 @@ const FOOTBALL_PRESETS: Array<{ id: FootballPreset; label: string }> = [
   { id: 'midfield', label: 'Midfield' },
   { id: 'corner', label: 'Corner' },
   { id: 'goalline', label: 'Goal Line' },
-  { id: 'penalty', label: 'Penalty POV' },
+  { id: 'penalty', label: 'Penalty' },
+  { id: 'tactical', label: 'Tactical' },
 ];
 
 const CRICKET_CAMS: Array<{ id: CricketCamPreset; label: string }> = [
   { id: 'overview', label: 'Dome' },
   { id: 'pitch', label: 'Pitch' },
   { id: 'bowler', label: 'Bowler' },
+  { id: 'dugout', label: 'Dugout' },
   { id: 'pavilion', label: 'Pavilion' },
   { id: 'sixzone', label: 'Six Zone' },
-  { id: 'fanzone', label: 'Fan Zone' },
+  { id: 'sixpred', label: 'Six Pred' },
+  { id: 'fanzone', label: 'Fan Army' },
 ];
 
 const SHOW_CAMS: Array<{ id: ShowCamPreset; label: string }> = [
   { id: 'overview', label: 'Arena' },
+  { id: 'entrance', label: 'Entrance' },
   { id: 'frontrow', label: 'Front Row' },
   { id: 'gapit', label: 'GA Pit' },
   { id: 'vipdeck', label: 'VIP Deck' },
@@ -134,6 +138,11 @@ export function ModeHud() {
   const toggleWristbandWave = useSeatDropStore((s) => s.toggleWristbandWave);
   const showFlashlights = useSeatDropStore((s) => s.showFlashlights);
   const toggleShowFlashlights = useSeatDropStore((s) => s.toggleShowFlashlights);
+  const stageDropActive = useSeatDropStore((s) => s.stageDropActive);
+  const toggleStageDrop = useSeatDropStore((s) => s.toggleStageDrop);
+  const lightShowRainbow = useSeatDropStore((s) => s.lightShowRainbow);
+  const toggleLightShowRainbow = useSeatDropStore((s) => s.toggleLightShowRainbow);
+  const fireTestShot = useSeatDropStore((s) => s.fireTestShot);
 
   // Zone selection for Cricket / Show memory ticket drop
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
@@ -206,7 +215,17 @@ export function ModeHud() {
                   derbyMode ? 'bg-pink text-ink' : 'bg-white/5 text-ink/85 hover:bg-white/15'
                 }`}
               >
-                Derby
+                {derbyMode ? 'Derby Night ON' : 'Derby Night'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFootballPreset('penalty');
+                  fireTestShot('right');
+                }}
+                className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer bg-lime/20 text-lime hover:bg-lime hover:text-void transition"
+              >
+                Take Penalty
               </button>
             </div>
           )}
@@ -314,7 +333,17 @@ export function ModeHud() {
         <div className="pointer-events-auto flex flex-col items-end gap-1.5">
           {sixHitActive && (
             <div className="sticker-badge bg-pink text-ink text-xs px-3 py-1 animate-pulse">
-              SIX! 98m (est.) • BALL ARC LIVE
+              SIX MODE • 98m (est.) • BALL ARC LIVE
+            </div>
+          )}
+          {cricketOverlay === 'sixzone' && !sixHitActive && (
+            <div className="sticker-badge bg-cyan text-void text-[9px] px-2.5 py-1">
+              SIX HUNTER: 68% est. catch zone (deep mid-wicket)
+            </div>
+          )}
+          {cricketOverlay === 'fanzones' && (
+            <div className="sticker-badge bg-lime text-void text-[9px] px-2.5 py-1">
+              FAN ARMY ZONES: HOME (E/N) vs AWAY (W/S)
             </div>
           )}
           <div className="glass-card rounded-2xl p-1.5 flex items-center gap-1 flex-wrap justify-end">
@@ -492,6 +521,24 @@ export function ModeHud() {
           >
             <Flashlight className="w-3 h-3" />
             <span>Wave</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleLightShowRainbow}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer ${
+              lightShowRainbow ? 'bg-gradient-to-r from-cyan via-pink to-lime text-void' : 'bg-white/5 text-ink/85'
+            }`}
+          >
+            Light Show
+          </button>
+          <button
+            type="button"
+            onClick={toggleStageDrop}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer ${
+              stageDropActive ? 'bg-pink text-ink animate-pulse' : 'bg-lime text-void'
+            }`}
+          >
+            {stageDropActive ? 'Drop LIVE!' : 'Stage Drop'}
           </button>
         </div>
 

@@ -17,6 +17,7 @@ export type LanguageCategory =
   | 'English'
   | 'Hindi'
   | 'Tamil'
+  | 'Telugu'
   | 'Bengali'
   | 'Kannada'
   | 'Gujarati'
@@ -178,6 +179,7 @@ export const LANGUAGES: Array<'All' | LanguageCategory> = [
   'English',
   'Hindi',
   'Tamil',
+  'Telugu',
   'Bengali',
   'Kannada',
   'Gujarati',
@@ -267,7 +269,7 @@ export const VENUES: VenueRecord[] = [
     mode: 'cricket',
     name: 'MOTERA TITAN DOME',
     city: 'Ahmedabad',
-    languages: ['Gujarati', 'Hindi', 'English'],
+    languages: ['Gujarati', 'Hindi', 'Telugu', 'English'],
     inspiredBy: 'Inspired by Narendra Modi Stadium, not official',
     capacityLabel: '1,32,000',
     seatRenderCount: 'Oversized 3-tier circular instanced bowl (12,632 low-poly seat markers)',

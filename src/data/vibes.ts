@@ -246,3 +246,26 @@ export function findMyVibeSeats(answers: QuizAnswers): VibeRecommendation[] {
 
   return picked;
 }
+
+export interface FanPersonality {
+  title: string;
+  tagline: string;
+  color: string;
+  profileVibe: 'hype' | 'chill' | 'photos' | 'budget' | 'balanced';
+}
+
+export function getFanPersonality(answers: QuizAnswers): FanPersonality {
+  if (answers.energy === 'feral' && answers.height === 'low') {
+    return { title: 'ULTRA ROARER', tagline: 'Front-row decibels, zero chill, chants all 90.', color: '#FF2E93', profileVibe: 'hype' };
+  }
+  if (answers.priority === 'budget') {
+    return { title: 'BUDGET LEGEND', tagline: 'Smartest ₹ per thrill in the entire dome.', color: '#22D3EE', profileVibe: 'budget' };
+  }
+  if (answers.priority === 'photos') {
+    return { title: 'GOLDEN HOUR SNIPER', tagline: 'Every row framed like a festival reel.', color: '#C6FF00', profileVibe: 'photos' };
+  }
+  if (answers.energy === 'chill') {
+    return { title: 'TACTICAL BRAIN', tagline: 'Clean midfield sightlines & calm vibes.', color: '#A78BFA', profileVibe: 'chill' };
+  }
+  return { title: 'ALL-ROUNDER FAN', tagline: 'Balanced hype, sharp view, story-ready seat.', color: '#FACC15', profileVibe: 'balanced' };
+}
