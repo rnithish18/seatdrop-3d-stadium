@@ -1,0 +1,155 @@
+# SEATDROP — Feature Tracker
+
+Status legend:
+- **Done** — Built, compiled, and browser-verified on desktop & mobile.
+- **Partial** — Built & compiled, pending visual/browser verification or remaining venues/polish.
+- **Simulated** — Client-side demo logic/data only (no backend, no real payments, no blockchain, no real-world APIs).
+- **Not started** — Queued for a later batch.
+
+> Note on branding: All teams, artists, events, prices, and match stats are **fictional**. Stadiums in the India edition are **"inspired by, not official"**. No backend or paid APIs are used.
+
+---
+
+## Original Phase 1 — The Stadium (`Done`)
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Oval bowl, 3 tiers, radial aisles | Done | Superellipse parametric bowl (`src/config/stadiumConfig.ts`) |
+| VIP skyboxes & glowing roof ring | Done | 28-suite glazed ring + neon inner halo & dual outer pink bands |
+| Floodlights, pitch, giant LED screens, lit park | Done | 4 cantilevered pylons, 8 roof pods, 105×68m pitch, scrolling ribbons, 220 trees, skyline |
+| ~60,000 InstancedMesh seats with metadata | Done | **60,304** seats, fixed seed `20261222` (30.18% sold), typed arrays |
+| Bloom & light beams + LOW quality mode | Done | Half-res Bloom + Fresnel cones (HQ); 6-tri seats + no bloom/beams (LOW) |
+| Loading screen with progress, 0 console errors | Done | Verified in browser |
+| Dev FPS / draw calls / triangles / GPU overlay | Done | Collapsed by default, `10s avg ✓` steady-state averager |
+| Simple orbit controls + Above/Pitch/Upper presets | Done | Keys `1` / `2` / `3` |
+
+## Original Phase 2 — Pick Your Seat (`Done`)
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Skippable intro drone flight | Done | `Skip intro` button, `Space`, `Esc`; respects reduced motion |
+| Stand → Block → Row → Seat drill-down + Back | Done | GSAP moves, clickable breadcrumb, Back button, `Esc`/`Backspace` |
+| Hover/tap highlight, price (INR), seats left | Done | O(1) dirty-slot `InstancedMesh` highlighting |
+| Sold seats grey ("Gone. Too slow.") | Done | Crossed-out row chips + sold status card |
+| 360° Seat POV at real eye height (+1.18m) | Done | Mouse/touch drag + Arrows/WASD |
+| 2D SVG Mini-Map | Done | T1/T2/T3 switch, seamless oval, auto-collapse on phone (`M` toggle) |
+| Two-stage raycasting (hulls → nearest seat) | Done | 108 hulls merged into **1** invisible mesh (`94–98` draw calls total) |
+| Respects `prefers-reduced-motion` | Done | `src/hooks/useReducedMotion.ts` |
+
+## Original Phase 3 — Gen Z Features (Batch 1, `Done` / `Simulated`)
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Vibe Meter per block (Hype/Chill/Photos/Budget) | Simulated | Zone scores computed deterministically from bowl geometry & INR price |
+| 3D bowl Vibe Tint heatmap | Done | O(1) block×tier hex lookup over all 60,304 seats |
+| "Find my vibe" 3-question quiz | Done | Suggests 3 distinct available seats with direct jump to POV |
+| Squad Mode (2–8 side-by-side, aisle-safe) | Done | Same row, never crosses aisle; INR split + `?squad=...` share link |
+| Family Booking mode | Simulated | Favors gentle-rake T2/T1 sideline rows + 25% DEMO kid discount |
+| Day / Golden Hour / Night lighting toggle | Done | Sky dome, fog, directional sun, floodlights, LED boost |
+| Goal Mode (flashlights, confetti, light show) | Done | Sound OFF by default; synthesized Web Audio roar & horn |
+| Test Shot sightline preview | Simulated | Curling free-kick arc + **estimated** distance, angle & sun glare |
+| Phone default LOW + auto-fallback <24 FPS | Done | Verified auto-fallback toast + mobile `LOW` default |
+
+## Original Phase 4 — Ticket & Polish (Batch 2, `Done` / `Simulated`)
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Holographic tilt ticket (mouse/phone gyro) | Done | Verified on desktop & `390×844` mobile; mouse/gyro sheen & tilt |
+| Real 3D Seat POV snapshot inside ticket | Done | Zero-overhead `captureViewSnapshot()` on demand; single & squad modes isolated |
+| Clearly marked DEMO QR code | Done | Local `qrcode` PNG with `DEMO QR` stamp, `DEMO • NOT VALID` |
+| Upgrade to VIP skybox fly-in + A/B compare | Done | Verified side-by-side seat vs VIP glass suite POV + `PLATINUM` upgraded ticket (`+₹5,500 DEMO`) |
+| 1080×1920 PNG story card download | Done | Verified download `seatdrop-demo-E-T2-E02-R10-S05.png` (`2,539,760` bytes, `1080×1920` PNG) |
+| Collectible ticket stub (no blockchain) | Simulated | Local `localStorage` vault ("My Drops"), rarity & edition `#` — verified `Collectibles (1)` tab |
+| Auto-Tour reel mode (LOW & HQ, stoppable) | Done | 6-stop GSAP loop; verified start & `Stop` (`data-testid="tour-stop"`) in LOW & HQ |
+| README with setup, features & simulated notes | Done | `seatdrop/README.md` |
+| Breadcrumb clearance, pill contrast & mobile drawer | Done | Fixed active pill contrast (`.glass-card` gradient bleed) & `<sm` `SelectionHud` overlap |
+
+---
+
+## Batch 3 — India Edition & Three Modes (`Not started` — next after Batch 2)
+### Home & Venue Catalog
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Home screen cards: Cricket, Football, Live Shows | Not started | Distinct venue shape, seats, prices, lighting & sound per mode |
+| Browse by city & regional language category | Not started | Filter fictional events across Indian cities & languages |
+| Regional events & artist/event details cards | Not started | Fictional lineups, timings, language tags, gates, headliners |
+| Inspired-by venues (one cricket + one show first) | Not started | Narendra Modi, Chepauk, Wankhede, Chinnaswamy, Eden Gardens, Salt Lake (*inspired by, not official*) |
+
+### Cricket Mode
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Much bigger circular/oval cricket bowl | Not started | Distinct from football superellipse |
+| Pitch strip, wickets, boundary rope, sight screens | Not started | Realistic cricket ground proportions |
+| Pavilion, dugouts, fan zones | Not started | Architectural detail & highlights |
+| Cricket scoreboard & match stats | Not started | Fictional live demo score, overs, run rate |
+| Boundary finder & six-hit zone | Not started | Highlights high-probability catch zones (estimated) |
+| Six celebration & ball trajectory arc | Not started | Fireworks/lights/confetti + flying six arc |
+| Cricket crowd chants (sound off by default) | Not started | Synthesized Web Audio chant rhythm + visual chant wave |
+
+### Football Mode (extending Pulse Arena / VORTEX FC vs NEON UNITED)
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Goals, corners, tunnel, supporter zones | Not started | Tunnel & corner flags added to existing bowl |
+| Football scoreboard | Done | Live animated LED scoreboards (`VTX 2:1 NEU`) |
+| Goal-view, midfield, corner & goal-line views | Not started | Quick POV camera presets |
+| Penalty POV & VAR-style review screen | Not started | Simulated demo decision replay |
+| Derby mode | Not started | Split bowl colors & heightened atmosphere |
+
+### Live Shows Mode
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Main stage, giant LED walls, laser beams | Not started | Concert configuration inside arena |
+| Standing pit, front-row & GA zones | Not started | Distinct zones alongside seated tiers |
+| VIP & backstage zones | Not started | Artist/event info & hospitality zones |
+| Stage view preview | Not started | Seat/GA sightline aimed at center stage |
+| EDM / Bollywood / Regional themes | Not started | Color palettes, stage visuals & lighting cues |
+| Wristbands, flashlight wave & memory ticket | Not started | Synced LED glow waves + concert stub (*no acoustic rating without real data*) |
+
+---
+
+## Batch 4 — Smart Features (`Not started`) *(Futuristic features 1–10)*
+| # | Feature | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Smart seat recommender | Not started | Multi-factor ranking across price, view & vibe |
+| 2 | Typed & voice search | Not started | Web Speech API optional + fallback text parser |
+| 3 | Stadium assistant (rule-based chat) | Not started | Local intent engine, zero paid LLM API |
+| 4 | Fan profile | Not started | Local preferences & history |
+| 5 | View score `/100` | Not started | Geometry-based estimate per seat |
+| 6 | Heatmap (price, popularity, seats left, quality) | Not started | Live 3D bowl overlay modes |
+| 7 | Floating seat info panel | Not started | Compact anchored preview card |
+| 8 | Any-two-seat side-by-side comparison | Not started | Compare two seats' live 3D POVs & scores |
+| 9 | Temporary seat hold countdown | Not started | Client-side mock reservation timer |
+| 10 | Demand-based demo pricing | Not started | Simulated surge curve clearly labeled DEMO |
+
+## Batch 5 — Fun, Games, Atmosphere & Rewards (`Not started`) *(Futuristic features 11–24)*
+| # | Feature | Status | Notes |
+| --- | --- | --- | --- |
+| 11 | Space-to-stadium intro flight | Not started | Orbital Earth/globe dive into arena |
+| 12 | Weather presets (rain, mist, clear, haze) | Not started | Lightweight particles + fog shifts |
+| 13 | Interactive crowd chants | Not started | Web Audio rhythm, off by default |
+| 14 | Crowd energy meter | Not started | Dynamic bowl pulse & screen hype |
+| 15 | Fireworks & festival lasers | Not started | Instanced low-cost bursts |
+| 16 | Fan passport (local stamps) | Not started | Stored in `localStorage` |
+| 17 | Achievement badges | Not started | Unlocked by exploring venues/POVs |
+| 18 | Local leaderboard (demo) | Not started | Fictional demo rankings |
+| 19 | Custom fan avatar | Not started | Stylized seat/lounge avatar |
+| 20 | Theme customizer | Not started | Accent palette presets |
+| 21 | AI-style camera director | Not started | Rule-based cinematic shot sequencer |
+| 22 | Player holograms | Not started | Stylized translucent pitch markers |
+| 23 | Starting lineups / setlist panel | Not started | Fictional players & show tracks |
+| 24 | Simulated live match events feed | Not started | Goals, wickets, drop cues on timer |
+
+## Batch 6 — Matchday, Digital Twin & Accessibility (`Not started`) *(Futuristic features 25–32)*
+| # | Feature | Status | Notes |
+| --- | --- | --- | --- |
+| 25 | Clickable digital twin map | Not started | Concourse, gates & POI pins |
+| 26 | Gates & entry recommendations | Not started | Closest gate from seat |
+| 27 | Food & beverage demo ordering | Not started | Mock cart & pickup pin |
+| 28 | Merchandise demo booth | Not started | Fictional jersey & scarf drops |
+| 29 | Restrooms, medical & emergency exits | Not started | Clearly marked POI overlays |
+| 30 | Parking booking & approach route | Not started | Demo slot + visual route line |
+| 31 | Accessible seats & step-free routes | Not started | Wheelchair bay markers + lift routes |
+| 32 | Full matchday simulator | Not started | Timeline: arrival → kickoff → halftime → exit |
+
+## Batch 7 — Experimental (`Not started`) *(Futuristic features 33–35)*
+| # | Feature | Status | Notes |
+| --- | --- | --- | --- |
+| 33 | WebXR VR mode | Not started | Graceful fallback on non-XR devices |
+| 34 | AR-style navigation preview | Not started | Camera/compass overlay or simulated corridor |
+| 35 | Virtual fan lounge (simulated avatars) | Not started | Local animated crowd bots, clearly labeled simulated |

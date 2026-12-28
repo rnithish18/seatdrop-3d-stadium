@@ -4,10 +4,30 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import gsap from 'gsap';
-import { INSPECT_VIEWS } from '../config/stadiumConfig';
+import { INSPECT_VIEWS, VIP_RING } from '../config/stadiumConfig';
 import { getSeatDataset } from '../data/seats';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { registerViewCapturer } from '../utils/capture';
+
+export const VIP_SKYBOX_POSE = {
+  position: [0, VIP_RING.floorY + 2.15, VIP_RING.innerRz - 0.8] as [number, number, number],
+  target: [0, 2.2, -12] as [number, number, number],
+  fov: 60,
+};
+
+const TOUR_KEYFRAMES: Array<{
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}> = [
+  { position: [200, 168, 212], target: [0, 6, 0], fov: 46 },
+  { position: [-140, 82, -135], target: [0, 14, 0], fov: 48 },
+  { position: [-12, 24, 24], target: [0, 20, 74], fov: 54 },
+  { position: [-36, 2.4, 18], target: [48, 12, -6], fov: 54 },
+  VIP_SKYBOX_POSE,
+  { position: [-42, 42.6, 86.2], target: [12, 3.0, -4], fov: 56 },
+];
 
 interface CameraPose {
   position: [number, number, number];
@@ -17,7 +37,7 @@ interface CameraPose {
 
 export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera, gl, size } = useThree();
+  const { camera, gl, scene, size } = useThree();
   const reducedMotion = useReducedMotion();
 
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
@@ -27,6 +47,9 @@ export function CameraRig() {
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
   const inspectOverride = useSeatDropStore((s) => s.inspectOverride);
   const camSeq = useSeatDropStore((s) => s.camSeq);
+  const tourActive = useSeatDropStore((s) => s.tourActive);
+  const setTourStopIndex = useSeatDropStore((s) => s.setTourStopIndex);
+  const stopTour = useSeatDropStore((s) => s.stopTour);
   const skipIntro = useSeatDropStore((s) => s.skipIntro);
 
   const ds = useMemo(() => getSeatDataset(), []);
@@ -156,6 +179,14 @@ export function CameraRig() {
         };
       }
 
+      if (drillLevel === 'vip') {
+        return {
+          position: [...VIP_SKYBOX_POSE.position],
+          target: [...VIP_SKYBOX_POSE.target],
+          fov: isPortrait ? 68 : VIP_SKYBOX_POSE.fov,
+        };
+      }
+
       if (drillLevel === 'pov' && selectedSeatIndex !== null) {
         const x = ds.posX[selectedSeatIndex];
         const y = ds.posY[selectedSeatIndex];
@@ -255,9 +286,124 @@ export function CameraRig() {
     tweenRef.current = tl;
   }, [camera, drillLevel, getTargetPose, reducedMotion, skipIntro]);
 
+  // Register synchronous pose snapshot capturer (zero GPU overhead during normal play)
+  useEffect(() => {
+    registerViewCapturer((spec) => {
+      const prevPos = camera.position.clone();
+      const prevQuat = camera.quaternion.clone();
+      const prevFov = 'fov' in camera ? camera.fov : 50;
+
+      camera.position.set(...spec.position);
+      camera.lookAt(...spec.lookAt);
+      if ('fov' in camera && spec.fov) {
+        camera.fov = spec.fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.updateMatrixWorld();
+
+      gl.render(scene, camera);
+
+      const src = gl.domElement;
+      if (src.width === 0 || src.height === 0) return null;
+      const outW = spec.width ?? 640;
+      const outH = spec.height ?? 360;
+      const off = document.createElement('canvas');
+      off.width = outW;
+      off.height = outH;
+      const ctx = off.getContext('2d')!;
+      const scale = Math.max(outW / src.width, outH / src.height);
+      const dw = src.width * scale;
+      const dh = src.height * scale;
+      ctx.drawImage(src, (outW - dw) * 0.5, (outH - dh) * 0.5, dw, dh);
+      const dataUrl = off.toDataURL('image/jpeg', 0.86);
+
+      // Restore exact camera immediately
+      camera.position.copy(prevPos);
+      camera.quaternion.copy(prevQuat);
+      if ('fov' in camera) {
+        camera.fov = prevFov;
+        camera.updateProjectionMatrix();
+      }
+      camera.updateMatrixWorld();
+
+      return dataUrl;
+    });
+    return () => registerViewCapturer(null);
+  }, [camera, gl, scene]);
+
+  // Smooth GSAP Auto-Tour reel (works identically in LOW and HQ; stops anytime)
+  useEffect(() => {
+    if (!tourActive) return;
+    const controls = controlsRef.current;
+    if (!controls) return;
+    povRef.current.active = false;
+    tweenRef.current?.kill();
+
+    let cancelled = false;
+    let idx = 0;
+
+    const runStop = () => {
+      if (cancelled || !useSeatDropStore.getState().tourActive) return;
+      const kf = TOUR_KEYFRAMES[idx % TOUR_KEYFRAMES.length];
+      setTourStopIndex(idx % TOUR_KEYFRAMES.length);
+      idx += 1;
+
+      if (reducedMotion) {
+        camera.position.set(...kf.position);
+        controls.target.set(...kf.target);
+        if ('fov' in camera) {
+          camera.fov = kf.fov;
+          camera.updateProjectionMatrix();
+        }
+        controls.update();
+        const t = window.setTimeout(runStop, 2600);
+        tweenRef.current = gsap.delayedCall(999, () => window.clearTimeout(t));
+        return;
+      }
+
+      const state = {
+        px: camera.position.x,
+        py: camera.position.y,
+        pz: camera.position.z,
+        tx: controls.target.x,
+        ty: controls.target.y,
+        tz: controls.target.z,
+        fov: 'fov' in camera ? camera.fov : 50,
+      };
+      const tl = gsap.timeline({ onComplete: runStop });
+      tl.to(state, {
+        px: kf.position[0],
+        py: kf.position[1],
+        pz: kf.position[2],
+        tx: kf.target[0],
+        ty: kf.target[1],
+        tz: kf.target[2],
+        fov: kf.fov,
+        duration: 2.5,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          camera.position.set(state.px, state.py, state.pz);
+          controls.target.set(state.tx, state.ty, state.tz);
+          if ('fov' in camera) {
+            camera.fov = state.fov;
+            camera.updateProjectionMatrix();
+          }
+          controls.update();
+        },
+      }).to({}, { duration: 1.4 });
+      tweenRef.current = tl;
+    };
+
+    runStop();
+    return () => {
+      cancelled = true;
+      tweenRef.current?.kill();
+    };
+  }, [tourActive, camera, reducedMotion, setTourStopIndex]);
+
   // Smooth GSAP camera move on every drill-down / view transition
   useEffect(() => {
-    if (drillLevel === 'intro') return;
+    if (drillLevel === 'intro' || tourActive) return;
     const controls = controlsRef.current;
     const targetPose = getTargetPose();
 
@@ -375,8 +521,12 @@ export function CameraRig() {
     if (!controls) return;
     const onStart = () => {
       tweenRef.current?.kill();
-      if (useSeatDropStore.getState().drillLevel === 'intro') {
+      const s = useSeatDropStore.getState();
+      if (s.drillLevel === 'intro') {
         skipIntro();
+      }
+      if (s.tourActive) {
+        stopTour();
       }
     };
     controls.addEventListener('start', onStart);
@@ -384,7 +534,7 @@ export function CameraRig() {
       controls.removeEventListener('start', onStart);
       tweenRef.current?.kill();
     };
-  }, [skipIntro]);
+  }, [skipIntro, stopTour]);
 
   // 360° Seat POV pointer drag + keyboard arrows/WASD
   useEffect(() => {

@@ -5,9 +5,12 @@ import {
   Flame,
   Gauge,
   Moon,
+  Play,
   Sparkles,
+  Square,
   Sun,
   Sunset,
+  Ticket,
   Users,
   Volume2,
   VolumeX,
@@ -115,6 +118,10 @@ export function TopBar() {
   const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
   const toggleDrawer = useSeatDropStore((s) => s.toggleDrawer);
   const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
+  const tourActive = useSeatDropStore((s) => s.tourActive);
+  const startTour = useSeatDropStore((s) => s.startTour);
+  const stopTour = useSeatDropStore((s) => s.stopTour);
+  const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -154,7 +161,7 @@ export function TopBar() {
                 {MATCH.brand}
               </button>
               <span className="sticker-badge bg-lime text-void text-[8px] sm:text-[9px] whitespace-nowrap">
-                {drillLevel === 'pov' ? '360° POV' : 'P3 • LIVE'}
+                {drillLevel === 'pov' ? '360° POV' : drillLevel === 'vip' ? 'VIP SUITE' : 'P4 • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5">
@@ -172,28 +179,50 @@ export function TopBar() {
             <button
               type="button"
               onClick={() => toggleDrawer('vibe')}
-              className={`glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
                 activeDrawer === 'vibe'
-                  ? 'bg-violet text-ink border-violet'
-                  : 'text-ink/90 hover:border-lime/50'
+                  ? 'bg-violet text-ink border-violet-bright shadow-[0_0_16px_rgba(139,92,246,0.55)]'
+                  : 'glass-card text-ink/90 hover:border-lime/50'
               }`}
             >
-              <Sparkles className="w-3 h-3 text-lime" />
+              <Sparkles className={`w-3 h-3 ${activeDrawer === 'vibe' ? 'text-lime' : 'text-lime'}`} />
               <span>Vibe</span>
             </button>
             <button
               type="button"
               onClick={() => toggleDrawer('squad')}
-              className={`glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
                 activeDrawer === 'squad'
-                  ? 'bg-cyan text-void border-cyan'
-                  : 'text-ink/90 hover:border-cyan/50'
+                  ? 'bg-cyan text-void border-cyan shadow-[0_0_16px_rgba(34,211,238,0.55)]'
+                  : 'glass-card text-ink/90 hover:border-cyan/50'
               }`}
             >
               <Users className="w-3 h-3" />
               <span>
                 Squad{squadSeatIndices.length > 0 ? ` (${squadSeatIndices.length})` : ''}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (tourActive ? stopTour() : startTour())}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                tourActive
+                  ? 'bg-pink text-ink border-pink shadow-[0_0_16px_rgba(255,46,147,0.55)]'
+                  : 'glass-card text-ink/90 hover:border-lime/50'
+              }`}
+              title="Run Auto-Tour demo reel (stops anytime)"
+            >
+              {tourActive ? <Square className="w-2.5 h-2.5 fill-current" /> : <Play className="w-2.5 h-2.5 fill-current text-lime" />}
+              <span>{tourActive ? 'Stop' : 'Tour'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openTicketModal('drops')}
+              className="glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition text-ink/90 hover:border-amber-300/50"
+              title="Open saved local collectible tickets"
+            >
+              <Ticket className="w-3 h-3 text-amber-300" />
+              <span className="hidden sm:inline">Drops</span>
             </button>
           </div>
         )}
@@ -304,10 +333,10 @@ export function TopBar() {
           <button
             type="button"
             onClick={toggleGoalMode}
-            className={`glass-card rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+            className={`rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
               goalMode
                 ? 'bg-pink text-ink border-pink shadow-[0_0_20px_rgba(255,46,147,0.65)]'
-                : 'text-pink border-pink/40 hover:bg-pink/15'
+                : 'glass-card text-pink border-pink/40 hover:bg-pink/15'
             }`}
             title="Toggle Goal Mode celebration"
           >

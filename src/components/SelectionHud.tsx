@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Eye, Sparkles } from 'lucide-react';
+import { Eye, Sparkles, Ticket } from 'lucide-react';
 import { COPY } from '../config/match';
 import { STANDS } from '../config/stadiumConfig';
 import {
@@ -9,6 +9,7 @@ import {
   getSeatRecord,
 } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { captureViewSnapshot } from '../utils/capture';
 
 export function SelectionHud() {
   const ds = useMemo(() => getSeatDataset(), []);
@@ -27,12 +28,15 @@ export function SelectionHud() {
   const selectRow = useSeatDropStore((s) => s.selectRow);
   const selectSeat = useSeatDropStore((s) => s.selectSeat);
   const enterPov = useSeatDropStore((s) => s.enterPov);
+  const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
+  const setVipUpgraded = useSeatDropStore((s) => s.setVipUpgraded);
   const minimapOpen = useSeatDropStore((s) => s.minimapOpen);
+  const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
 
   if (drillLevel === 'intro' || drillLevel === 'pov') return null;
 
-  // On small phones, let the opened Mini-Map take center stage without overlap
-  const mobileHiddenCls = minimapOpen ? 'hidden sm:flex' : 'flex';
+  // On small phones, let the opened Mini-Map or Vibe/Squad drawer take center stage without overlap
+  const mobileHiddenCls = minimapOpen || activeDrawer !== 'none' ? 'hidden sm:flex' : 'flex';
 
   // Bowl level: quick stand selector pills + live hover readout
   if (drillLevel === 'bowl') {
@@ -235,14 +239,35 @@ export function SelectionHud() {
           </div>
 
           {selectedSeatIndex !== null && (
-            <button
-              type="button"
-              onClick={() => enterPov(selectedSeatIndex)}
-              className="shrink-0 rounded-xl bg-lime text-void font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-2 flex items-center gap-1.5 cursor-pointer hover:scale-[1.03] active:scale-[0.97] transition shadow-[0_0_18px_rgba(198,255,0,0.4)]"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>POV</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isSold && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rec = getSeatRecord(selectedSeatIndex);
+                    setVipUpgraded(false);
+                    const snap = captureViewSnapshot({
+                      position: [rec.x, rec.y + 1.18, rec.z],
+                      lookAt: [0, 2.0, 0],
+                      fov: 62,
+                    });
+                    openTicketModal('ticket', snap, 'single');
+                  }}
+                  className="rounded-xl bg-pink text-ink font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 py-2 flex items-center gap-1 cursor-pointer hover:brightness-110 transition"
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  <span>Drop</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => enterPov(selectedSeatIndex)}
+                className="rounded-xl bg-lime text-void font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-2 flex items-center gap-1.5 cursor-pointer hover:scale-[1.03] active:scale-[0.97] transition shadow-[0_0_18px_rgba(198,255,0,0.4)]"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>POV</span>
+              </button>
+            </div>
           )}
         </div>
 

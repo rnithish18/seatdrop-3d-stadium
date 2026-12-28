@@ -1,8 +1,10 @@
-import { ArrowLeft, Crosshair, Move, Sun } from 'lucide-react';
+import { ArrowLeft, Crosshair, Crown, Move, Sun, Ticket } from 'lucide-react';
 import { COPY } from '../config/match';
 import { STATUS_SOLD, formatInr, getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { VIP_SKYBOX_POSE } from '../three/CameraRig';
 import { computeSightlineEstimates } from '../three/TestShotFX';
+import { captureViewSnapshot } from '../utils/capture';
 
 export function PovControls() {
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
@@ -13,6 +15,9 @@ export function PovControls() {
   const fireTestShot = useSeatDropStore((s) => s.fireTestShot);
   const stopTestShot = useSeatDropStore((s) => s.stopTestShot);
   const exitPov = useSeatDropStore((s) => s.exitPov);
+  const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
+  const openVipCompare = useSeatDropStore((s) => s.openVipCompare);
+  const setVipUpgraded = useSeatDropStore((s) => s.setVipUpgraded);
 
   if (drillLevel !== 'pov' || selectedSeatIndex === null) return null;
 
@@ -111,20 +116,60 @@ export function PovControls() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
             <button
               type="button"
               onClick={() => fireTestShot()}
               className={`rounded-xl px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
                 testShotActive
                   ? 'bg-cyan text-void shadow-[0_0_16px_rgba(34,211,238,0.5)]'
-                  : 'bg-lime text-void hover:brightness-110'
+                  : 'bg-white/10 text-ink hover:bg-cyan hover:text-void'
               }`}
               title="Fire a free-kick sightline preview"
             >
               <Crosshair className="w-3.5 h-3.5" />
               <span>Shot</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const seatSnap = captureViewSnapshot({
+                  position: [rec.x, rec.y + 1.18, rec.z],
+                  lookAt: [0, 2.0, 0],
+                  fov: 62,
+                });
+                const vipSnap = captureViewSnapshot({
+                  position: VIP_SKYBOX_POSE.position,
+                  lookAt: VIP_SKYBOX_POSE.target,
+                  fov: VIP_SKYBOX_POSE.fov,
+                });
+                openVipCompare(seatSnap, vipSnap);
+              }}
+              className="rounded-xl bg-amber-300/20 border border-amber-300/45 hover:bg-amber-300 hover:text-void text-amber-200 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition"
+              title="Fly into VIP Skybox and compare views"
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>VIP</span>
+            </button>
+            {!isSold && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVipUpgraded(false);
+                  const seatSnap = captureViewSnapshot({
+                    position: [rec.x, rec.y + 1.18, rec.z],
+                    lookAt: [0, 2.0, 0],
+                    fov: 62,
+                  });
+                  openTicketModal('ticket', seatSnap, 'single');
+                }}
+                className="rounded-xl bg-lime text-void hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition shadow-[0_0_16px_rgba(198,255,0,0.35)]"
+                title="Drop DEMO holographic ticket"
+              >
+                <Ticket className="w-3.5 h-3.5" />
+                <span>Drop</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={exitPov}

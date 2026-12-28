@@ -64,12 +64,9 @@ export function Surroundings() {
   }, [preset, skyUniforms]);
 
   useEffect(() => {
-    return () => {
-      plazaGeo.dispose();
-      walkwayGlowGeo.dispose();
-      windowTex.dispose();
-    };
-  }, [plazaGeo, walkwayGlowGeo, windowTex]);
+    // Keep procedural skyline texture alive across React 19 StrictMode dev remounts
+    windowTex.needsUpdate = true;
+  }, [windowTex]);
 
   useEffect(() => {
     const rng = createSeededRng(99104);

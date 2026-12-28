@@ -5,9 +5,10 @@ import type { VibeMetric } from '../data/vibes';
 import { getSeatRecord } from '../data/seats';
 
 export type QualityMode = 'high' | 'low';
-export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov';
+export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
 export type ActiveDrawer = 'none' | 'vibe' | 'squad';
 export type GoalTargetSide = 'left' | 'right';
+export const VIP_UPGRADE_DELTA_INR = 5500;
 
 export interface PerfStats {
   fps: number;
@@ -67,6 +68,17 @@ interface SeatDropState {
   testShotSeq: number;
   testShotGoal: GoalTargetSide;
 
+  // Phase 4: Ticket, VIP Compare, Collectible & Auto-Tour
+  ticketModalOpen: boolean;
+  ticketModalTab: 'ticket' | 'drops';
+  ticketMode: 'single' | 'squad';
+  vipCompareOpen: boolean;
+  isVipUpgraded: boolean;
+  seatPovSnapshot: string | null;
+  vipPovSnapshot: string | null;
+  tourActive: boolean;
+  tourStopIndex: number;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -114,6 +126,23 @@ interface SeatDropState {
   setGoalSoundEnabled: (v: boolean) => void;
   fireTestShot: (goal?: GoalTargetSide) => void;
   stopTestShot: () => void;
+
+  // Phase 4 actions
+  openTicketModal: (
+    tab?: 'ticket' | 'drops',
+    povSnapshot?: string | null,
+    mode?: 'single' | 'squad',
+  ) => void;
+  closeTicketModal: () => void;
+  setTicketModalTab: (tab: 'ticket' | 'drops') => void;
+  setSeatPovSnapshot: (url: string | null) => void;
+  setVipPovSnapshot: (url: string | null) => void;
+  openVipCompare: (seatSnap?: string | null, vipSnap?: string | null) => void;
+  closeVipCompare: (keepVip?: boolean) => void;
+  setVipUpgraded: (v: boolean) => void;
+  startTour: () => void;
+  stopTour: () => void;
+  setTourStopIndex: (idx: number) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode. */
@@ -185,6 +214,16 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   testShotActive: false,
   testShotSeq: 0,
   testShotGoal: 'right',
+
+  ticketModalOpen: false,
+  ticketModalTab: 'ticket',
+  ticketMode: 'single',
+  vipCompareOpen: false,
+  isVipUpgraded: false,
+  seatPovSnapshot: null,
+  vipPovSnapshot: null,
+  tourActive: false,
+  tourStopIndex: 0,
 
   setQualityMode: (mode, manual = true) =>
     set({
@@ -351,6 +390,19 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
 
   stepBack: () => {
     const s = get();
+    if (s.tourActive) {
+      s.stopTour();
+      return;
+    }
+    if (s.drillLevel === 'vip') {
+      set({
+        drillLevel: s.selectedSeatIndex !== null ? 'pov' : 'bowl',
+        vipCompareOpen: false,
+        inspectOverride: null,
+        camSeq: s.camSeq + 1,
+      });
+      return;
+    }
     if (s.drillLevel === 'pov') s.exitPov();
     else if (s.drillLevel === 'seat') {
       set({
@@ -477,4 +529,58 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       testShotSeq: s.testShotSeq + 1,
     })),
   stopTestShot: () => set({ testShotActive: false }),
+
+  openTicketModal: (tab = 'ticket', povSnapshot, mode) =>
+    set((s) => ({
+      ticketModalOpen: true,
+      ticketModalTab: tab,
+      ticketMode: mode ?? s.ticketMode,
+      activeDrawer: 'none',
+      seatPovSnapshot: povSnapshot !== undefined ? povSnapshot : s.seatPovSnapshot,
+    })),
+  closeTicketModal: () => set({ ticketModalOpen: false }),
+  setTicketModalTab: (ticketModalTab) => set({ ticketModalTab }),
+  setSeatPovSnapshot: (seatPovSnapshot) => set({ seatPovSnapshot }),
+  setVipPovSnapshot: (vipPovSnapshot) => set({ vipPovSnapshot }),
+  openVipCompare: (seatSnap, vipSnap) =>
+    set((s) => ({
+      vipCompareOpen: true,
+      ticketModalOpen: false,
+      activeDrawer: 'none',
+      drillLevel: 'vip',
+      testShotActive: false,
+      seatPovSnapshot: seatSnap !== undefined ? seatSnap : s.seatPovSnapshot,
+      vipPovSnapshot: vipSnap !== undefined ? vipSnap : s.vipPovSnapshot,
+      camSeq: s.camSeq + 1,
+    })),
+  closeVipCompare: (keepVip = false) =>
+    set((s) => ({
+      vipCompareOpen: false,
+      isVipUpgraded: keepVip ? true : s.isVipUpgraded,
+      ticketModalOpen: keepVip ? true : s.ticketModalOpen,
+      drillLevel: keepVip
+        ? 'vip'
+        : s.selectedSeatIndex !== null
+          ? 'pov'
+          : 'bowl',
+      camSeq: s.camSeq + 1,
+    })),
+  setVipUpgraded: (isVipUpgraded) => set({ isVipUpgraded }),
+  startTour: () =>
+    set((s) => ({
+      tourActive: true,
+      tourStopIndex: 0,
+      activeDrawer: 'none',
+      ticketModalOpen: false,
+      vipCompareOpen: false,
+      inspectOverride: null,
+      drillLevel: 'bowl',
+      camSeq: s.camSeq + 1,
+    })),
+  stopTour: () =>
+    set((s) => ({
+      tourActive: false,
+      camSeq: s.camSeq + 1,
+    })),
+  setTourStopIndex: (tourStopIndex) => set({ tourStopIndex }),
 }));

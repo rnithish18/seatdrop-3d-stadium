@@ -185,14 +185,9 @@ export function StadiumStructure() {
   const vipTexture = useMemo(() => createVipGlassTexture(), []);
 
   useEffect(() => {
-    return () => {
-      Object.values(geometries).forEach((g) => {
-        if (Array.isArray(g)) g.forEach((x) => x.dispose());
-        else g.dispose();
-      });
-      vipTexture.dispose();
-    };
-  }, [geometries, vipTexture]);
+    // Keep procedural textures alive across React 19 StrictMode dev remounts
+    vipTexture.needsUpdate = true;
+  }, [vipTexture]);
 
   // Populate architectural exterior ribs & VIP suite dividers
   useEffect(() => {

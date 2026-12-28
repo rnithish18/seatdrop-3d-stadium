@@ -261,14 +261,12 @@ export function SeatsLayer() {
     [],
   );
 
-  // Dispose geometries cleanly on unmount
+  // Leave memoized seat geometries alive across React 19 StrictMode double-effects
   useEffect(() => {
     return () => {
-      hqSeatGeo.dispose();
-      lowSeatGeo.dispose();
-      mergedHulls.geo.dispose();
+      handlesRef.current = [];
     };
-  }, [hqSeatGeo, lowSeatGeo, mergedHulls]);
+  }, []);
 
   // Clean fast cursor feedback
   useEffect(() => {
@@ -299,9 +297,10 @@ export function SeatsLayer() {
     prevStandDimRef.current = activeStandDimKey;
     prevVibeTintRef.current = vibeTint;
 
-    // Force full color refresh on stand dim, vibe tint, or HQ/LOW geometry swap
-    if (standDimChanged || vibeTintChanged || prevQualityRef.current !== qualityMode) {
-      prevQualityRef.current = qualityMode;
+    // Only rewrite all 60k slots if standDim/vibeTint changed, or if qualityMode changed WITH active tint/dim
+    const qualityChanged = prevQualityRef.current !== qualityMode;
+    prevQualityRef.current = qualityMode;
+    if (standDimChanged || vibeTintChanged || (qualityChanged && (activeStandDimKey || vibeTint))) {
       for (let bIdx = 0; bIdx < ds.batches.length; bIdx++) {
         const h = handles[bIdx];
         if (!h) continue;

@@ -106,13 +106,11 @@ export function PitchAndScreens() {
   }, []);
 
   useEffect(() => {
-    return () => {
-      pitchTex.dispose();
-      scoreTex.dispose();
-      ribbonTex.dispose();
-      Object.values(geos).forEach((g) => g.dispose());
-    };
-  }, [pitchTex, scoreTex, ribbonTex, geos]);
+    // Re-upload texture safely if StrictMode cycled; do not prematurely dispose shared memo textures
+    pitchTex.needsUpdate = true;
+    scoreTex.needsUpdate = true;
+    ribbonTex.needsUpdate = true;
+  }, [pitchTex, scoreTex, ribbonTex]);
 
   // Smooth LED ticker scrolling + Goal Mode flash
   useFrame(({ clock }, delta) => {
@@ -232,11 +230,13 @@ export function PitchAndScreens() {
           <mesh position={[0, 0, 0.02]}>
             <planeGeometry args={[26.8, 12.6]} />
             <meshStandardMaterial
-              ref={scoreMatRef}
+              ref={i === 0 ? scoreMatRef : undefined}
               map={scoreTex}
               emissiveMap={scoreTex}
               emissive="#FFFFFF"
-              emissiveIntensity={timeOfDay === 'day' ? 0.6 : 1.15}
+              emissiveIntensity={
+                (timeOfDay === 'day' ? 0.6 : 1.15) * (goalMode ? 1.5 : 1.0)
+              }
               roughness={0.35}
             />
           </mesh>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { IntroOverlay } from './components/IntroOverlay';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MiniMap } from './components/MiniMap';
@@ -6,11 +6,17 @@ import { PovControls } from './components/PovControls';
 import { SelectionHud } from './components/SelectionHud';
 import { SquadPanel } from './components/SquadPanel';
 import { TopBar } from './components/TopBar';
+import { TourHud } from './components/TourHud';
 import { VibePanel } from './components/VibePanel';
+import { VipCompareModal } from './components/VipCompareModal';
 import { parseSquadFromUrl } from './data/mockCheckout';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
 import { useSeatDropStore } from './store/useSeatDropStore';
 import { StadiumScene } from './three/StadiumScene';
+
+const CheckoutModal = lazy(() =>
+  import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal })),
+);
 
 function GoalFlashBanner() {
   const goalMode = useSeatDropStore((s) => s.goalMode);
@@ -79,6 +85,11 @@ export default function App() {
       <SquadPanel />
       <PovControls />
       <MiniMap />
+      <TourHud />
+      <VipCompareModal />
+      <Suspense fallback={null}>
+        <CheckoutModal />
+      </Suspense>
       <AutoLowToast />
       <IntroOverlay />
       <LoadingScreen />

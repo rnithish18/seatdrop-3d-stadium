@@ -22,6 +22,8 @@ export function VibePanel() {
   const setVibeTint = useSeatDropStore((s) => s.setVibeTint);
   const selectSeat = useSeatDropStore((s) => s.selectSeat);
   const enterPov = useSeatDropStore((s) => s.enterPov);
+  const drillLevel = useSeatDropStore((s) => s.drillLevel);
+  const hasBreadcrumb = drillLevel !== 'bowl' && drillLevel !== 'intro';
 
   const [tab, setTab] = useState<'meter' | 'quiz'>('meter');
   const [answers, setAnswers] = useState<QuizAnswers>({
@@ -44,7 +46,9 @@ export function VibePanel() {
   return (
     <aside
       aria-label="Vibe Meter and Find my vibe"
-      className="pointer-events-auto fixed bottom-16 sm:bottom-auto sm:top-32 left-3 right-3 sm:right-auto z-30 glass-card rounded-2xl p-3.5 max-w-[360px] mx-auto sm:mx-0 max-h-[66vh] overflow-y-auto chip-scroll border-violet/45 shadow-2xl"
+      className={`pointer-events-auto fixed bottom-16 sm:bottom-auto ${
+        hasBreadcrumb ? 'sm:top-40' : 'sm:top-32'
+      } left-3 right-3 sm:right-auto z-30 glass-card rounded-2xl p-3.5 max-w-[360px] mx-auto sm:mx-0 max-h-[60vh] overflow-y-auto chip-scroll border-violet/45 shadow-2xl`}
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Minus, Plus, Users, X } from 'lucide-react';
+import { Check, Copy, Minus, Plus, Ticket, Users, X } from 'lucide-react';
 import {
   buildSquadShareUrl,
   calcSquadPricing,
@@ -7,6 +7,7 @@ import {
 } from '../data/mockCheckout';
 import { formatInr, getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { captureViewSnapshot } from '../utils/capture';
 
 export function SquadPanel() {
   const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
@@ -20,6 +21,9 @@ export function SquadPanel() {
   const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
   const applySquadSeats = useSeatDropStore((s) => s.applySquadSeats);
   const clearSquad = useSeatDropStore((s) => s.clearSquad);
+  const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
+  const drillLevel = useSeatDropStore((s) => s.drillLevel);
+  const hasBreadcrumb = drillLevel !== 'bowl' && drillLevel !== 'intro';
 
   const [copied, setCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -59,7 +63,9 @@ export function SquadPanel() {
   return (
     <aside
       aria-label="Squad Mode and Family Booking"
-      className="pointer-events-auto fixed bottom-16 sm:bottom-auto sm:top-32 left-3 right-3 sm:right-auto z-30 glass-card rounded-2xl p-3.5 max-w-[360px] mx-auto sm:mx-0 max-h-[66vh] overflow-y-auto chip-scroll border-cyan/45 shadow-2xl"
+      className={`pointer-events-auto fixed bottom-16 sm:bottom-auto ${
+        hasBreadcrumb ? 'sm:top-40' : 'sm:top-32'
+      } left-3 right-3 sm:right-auto z-30 glass-card rounded-2xl p-3 max-w-[356px] mx-auto sm:mx-0 max-h-[calc(100vh-205px)] overflow-y-auto chip-scroll border-cyan/45 shadow-2xl`}
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5">
@@ -221,6 +227,24 @@ export function SquadPanel() {
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Link copied!' : 'Copy shareable link'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const mid = squadSeatIndices[Math.floor(squadSeatIndices.length / 2)];
+              const rec = getSeatRecord(mid);
+              const snap = captureViewSnapshot({
+                position: [rec.x, rec.y + 1.18, rec.z],
+                lookAt: [0, 2.0, 0],
+                fov: 62,
+              });
+              openTicketModal('ticket', snap, 'squad');
+            }}
+            className="w-full rounded-xl bg-lime hover:brightness-110 text-void font-mono text-[10px] font-bold uppercase tracking-wider py-2 flex items-center justify-center gap-1.5 cursor-pointer transition"
+          >
+            <Ticket className="w-3.5 h-3.5" />
+            <span>Drop Squad Ticket (DEMO)</span>
           </button>
         </div>
       )}
