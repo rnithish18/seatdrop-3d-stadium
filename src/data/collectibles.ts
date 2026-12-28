@@ -17,6 +17,11 @@ export interface CollectibleStub {
   vibeTag: string;
   droppedAt: string;
   povSnapshot: string | null;
+  eventTitle?: string;
+  venueName?: string;
+  subtitle?: string;
+  modeLabel?: string;
+  footerNote?: string;
 }
 
 const STORAGE_KEY = 'seatdrop_local_collectibles_v1';

@@ -95,16 +95,26 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
             </span>
           </div>
 
-          {/* Match header */}
+          {/* Match / Event header */}
           <div className="relative z-10">
             <div className="font-display-tight text-3xl text-ink leading-none">
               {MATCH.brand}
             </div>
-            <div className="text-[10px] font-mono text-muted mt-0.5">
-              <span className="text-violet-bright">{MATCH.home.name}</span>
-              <span className="mx-1 text-pink">VS</span>
-              <span className="text-cyan">{MATCH.away.name}</span>
-            </div>
+            {stub.eventTitle ? (
+              <div className="text-[10px] font-mono text-cyan mt-0.5 truncate">
+                {stub.eventTitle}
+                {stub.venueName ? <span className="text-muted"> • {stub.venueName}</span> : null}
+              </div>
+            ) : (
+              <div className="text-[10px] font-mono text-muted mt-0.5">
+                <span className="text-violet-bright">{MATCH.home.name}</span>
+                <span className="mx-1 text-pink">VS</span>
+                <span className="text-cyan">{MATCH.away.name}</span>
+              </div>
+            )}
+            {stub.subtitle && (
+              <div className="text-[8px] font-mono text-amber-200/80 truncate">{stub.subtitle}</div>
+            )}
           </div>
 
           {/* Real Seat/VIP POV Snapshot */}
@@ -121,7 +131,7 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
               </div>
             )}
             <div className="absolute bottom-1.5 left-2 sticker-badge bg-lime text-void text-[8px]">
-              {stub.isVip ? 'VIP SKYBOX POV' : 'REAL SEAT POV'}
+              {stub.modeLabel ? stub.modeLabel : stub.isVip ? 'VIP SKYBOX POV' : 'REAL SEAT POV'}
             </div>
           </div>
 
@@ -142,7 +152,9 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
               <div className="text-[9px] text-lime font-bold">
                 #{String(stub.editionNumber).padStart(5, '0')}
               </div>
-              <div className="text-[8px] text-muted">of 60,304</div>
+              <div className="text-[8px] text-muted">
+                of {stub.totalSupply.toLocaleString('en-US')}
+              </div>
               <div className="text-[7px] text-amber-300 uppercase mt-0.5">No blockchain</div>
             </div>
           </div>
@@ -166,7 +178,9 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
             </div>
             <div className="font-mono text-[9px] leading-snug text-muted">
               <div className="text-pink font-bold uppercase mb-0.5">Demo Only</div>
-              <div>Local collectible stub — no real payment, no NFT / blockchain.</div>
+              <div>
+                {stub.footerNote ?? 'Local collectible stub — no real payment, no NFT / blockchain.'}
+              </div>
               <div className="text-ink/70 mt-1 truncate">{stub.seatId}</div>
             </div>
           </div>

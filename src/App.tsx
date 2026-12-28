@@ -17,6 +17,12 @@ import { StadiumScene } from './three/StadiumScene';
 const CheckoutModal = lazy(() =>
   import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal })),
 );
+const ExploreModal = lazy(() =>
+  import('./components/ExploreModal').then((m) => ({ default: m.ExploreModal })),
+);
+const ModeHud = lazy(() =>
+  import('./components/ModeHud').then((m) => ({ default: m.ModeHud })),
+);
 
 function GoalFlashBanner() {
   const goalMode = useSeatDropStore((s) => s.goalMode);
@@ -63,6 +69,7 @@ function AutoLowToast() {
 export default function App() {
   useKeyboardNav();
 
+  const activeMode = useSeatDropStore((s) => s.activeMode);
   // Hydrate shared ?squad=... link on initial ready load
   const isReady = useSeatDropStore((s) => s.isReady);
   useEffect(() => {
@@ -79,15 +86,21 @@ export default function App() {
     <main className="relative w-full h-full overflow-hidden bg-void">
       <StadiumScene />
       <TopBar />
-      <GoalFlashBanner />
-      <SelectionHud />
-      <VibePanel />
-      <SquadPanel />
-      <PovControls />
-      <MiniMap />
-      <TourHud />
-      <VipCompareModal />
+      {activeMode === 'football' && (
+        <>
+          <GoalFlashBanner />
+          <SelectionHud />
+          <VibePanel />
+          <SquadPanel />
+          <PovControls />
+          <MiniMap />
+          <TourHud />
+          <VipCompareModal />
+        </>
+      )}
       <Suspense fallback={null}>
+        <ModeHud />
+        <ExploreModal />
         <CheckoutModal />
       </Suspense>
       <AutoLowToast />

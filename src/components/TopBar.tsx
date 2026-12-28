@@ -2,6 +2,7 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Flame,
   Gauge,
   Moon,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { MATCH } from '../config/match';
 import type { TimeOfDay } from '../config/theme';
+import { getVenueById } from '../data/venues';
 import { getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 
@@ -122,6 +124,9 @@ export function TopBar() {
   const startTour = useSeatDropStore((s) => s.startTour);
   const stopTour = useSeatDropStore((s) => s.stopTour);
   const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
+  const activeMode = useSeatDropStore((s) => s.activeMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
+  const setExploreModalOpen = useSeatDropStore((s) => s.setExploreModalOpen);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -130,8 +135,9 @@ export function TopBar() {
 
   if (drillLevel === 'intro') return null;
 
+  const venue = getVenueById(activeVenueId);
   const seatRec = selectedSeatIndex !== null ? getSeatRecord(selectedSeatIndex) : null;
-  const canGoBack = drillLevel !== 'bowl';
+  const canGoBack = activeMode === 'football' && drillLevel !== 'bowl';
 
   return (
     <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:p-4">
@@ -161,60 +167,96 @@ export function TopBar() {
                 {MATCH.brand}
               </button>
               <span className="sticker-badge bg-lime text-void text-[8px] sm:text-[9px] whitespace-nowrap">
-                {drillLevel === 'pov' ? '360° POV' : drillLevel === 'vip' ? 'VIP SUITE' : 'P4 • DEMO'}
+                {activeMode === 'cricket'
+                  ? 'CRICKET • DEMO'
+                  : activeMode === 'show'
+                    ? 'LIVE SHOW • DEMO'
+                    : drillLevel === 'pov'
+                      ? '360° POV'
+                      : drillLevel === 'vip'
+                        ? 'VIP SUITE'
+                        : 'B3 • DEMO'}
               </span>
             </div>
-            <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5">
-              <span className="text-violet-bright">{MATCH.home.name}</span>
-              <span className="mx-1 text-pink">VS</span>
-              <span className="text-cyan">{MATCH.away.name}</span>
-              <span className="ml-1">• {MATCH.venue}</span>
+            <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
+              {activeVenueId === 'pulse-arena' ? (
+                <>
+                  <span className="text-violet-bright">{MATCH.home.name}</span>
+                  <span className="mx-1 text-pink">VS</span>
+                  <span className="text-cyan">{MATCH.away.name}</span>
+                  <span className="ml-1">• {MATCH.venue}</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-lime">{venue.name}</span>
+                  <span className="mx-1 text-white/40">•</span>
+                  <span className="text-ink/85">{venue.city}</span>
+                  <span className="ml-1.5 text-amber-200/80 text-[9px]">
+                    ({venue.inspiredBy})
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Vibe + Squad compact pills */}
+        {/* India / Modes + Mode-specific compact pills */}
         {drillLevel !== 'pov' && (
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              onClick={() => toggleDrawer('vibe')}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
-                activeDrawer === 'vibe'
-                  ? 'bg-violet text-ink border-violet-bright shadow-[0_0_16px_rgba(139,92,246,0.55)]'
-                  : 'glass-card text-ink/90 hover:border-lime/50'
-              }`}
+              onClick={() => setExploreModalOpen(true)}
+              className="rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border bg-lime text-void border-lime shadow-[0_0_16px_rgba(198,255,0,0.38)] hover:brightness-110"
+              title="Browse Cricket, Football & Live Shows (India Edition)"
             >
-              <Sparkles className={`w-3 h-3 ${activeDrawer === 'vibe' ? 'text-lime' : 'text-lime'}`} />
-              <span>Vibe</span>
+              <Compass className="w-3 h-3" />
+              <span>Modes</span>
             </button>
-            <button
-              type="button"
-              onClick={() => toggleDrawer('squad')}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
-                activeDrawer === 'squad'
-                  ? 'bg-cyan text-void border-cyan shadow-[0_0_16px_rgba(34,211,238,0.55)]'
-                  : 'glass-card text-ink/90 hover:border-cyan/50'
-              }`}
-            >
-              <Users className="w-3 h-3" />
-              <span>
-                Squad{squadSeatIndices.length > 0 ? ` (${squadSeatIndices.length})` : ''}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => (tourActive ? stopTour() : startTour())}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
-                tourActive
-                  ? 'bg-pink text-ink border-pink shadow-[0_0_16px_rgba(255,46,147,0.55)]'
-                  : 'glass-card text-ink/90 hover:border-lime/50'
-              }`}
-              title="Run Auto-Tour demo reel (stops anytime)"
-            >
-              {tourActive ? <Square className="w-2.5 h-2.5 fill-current" /> : <Play className="w-2.5 h-2.5 fill-current text-lime" />}
-              <span>{tourActive ? 'Stop' : 'Tour'}</span>
-            </button>
+
+            {activeMode === 'football' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => toggleDrawer('vibe')}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                    activeDrawer === 'vibe'
+                      ? 'bg-violet text-ink border-violet-bright shadow-[0_0_16px_rgba(139,92,246,0.55)]'
+                      : 'glass-card text-ink/90 hover:border-lime/50'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3 text-lime" />
+                  <span>Vibe</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleDrawer('squad')}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                    activeDrawer === 'squad'
+                      ? 'bg-cyan text-void border-cyan shadow-[0_0_16px_rgba(34,211,238,0.55)]'
+                      : 'glass-card text-ink/90 hover:border-cyan/50'
+                  }`}
+                >
+                  <Users className="w-3 h-3" />
+                  <span>
+                    Squad{squadSeatIndices.length > 0 ? ` (${squadSeatIndices.length})` : ''}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (tourActive ? stopTour() : startTour())}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                    tourActive
+                      ? 'bg-pink text-ink border-pink shadow-[0_0_16px_rgba(255,46,147,0.55)]'
+                      : 'glass-card text-ink/90 hover:border-lime/50'
+                  }`}
+                  title="Run Auto-Tour demo reel (stops anytime)"
+                >
+                  {tourActive ? <Square className="w-2.5 h-2.5 fill-current" /> : <Play className="w-2.5 h-2.5 fill-current text-lime" />}
+                  <span>{tourActive ? 'Stop' : 'Tour'}</span>
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => openTicketModal('drops')}
@@ -329,20 +371,22 @@ export function TopBar() {
             })}
           </div>
 
-          {/* Goal Mode + Sound toggle (off by default) */}
-          <button
-            type="button"
-            onClick={toggleGoalMode}
-            className={`rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
-              goalMode
-                ? 'bg-pink text-ink border-pink shadow-[0_0_20px_rgba(255,46,147,0.65)]'
-                : 'glass-card text-pink border-pink/40 hover:bg-pink/15'
-            }`}
-            title="Toggle Goal Mode celebration"
-          >
-            <Flame className="w-3.5 h-3.5" />
-            <span>{goalMode ? 'GOAL!' : 'Goal'}</span>
-          </button>
+          {/* Goal Mode (football) + Sound toggle (off by default) */}
+          {activeMode === 'football' && (
+            <button
+              type="button"
+              onClick={toggleGoalMode}
+              className={`rounded-full px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                goalMode
+                  ? 'bg-pink text-ink border-pink shadow-[0_0_20px_rgba(255,46,147,0.65)]'
+                  : 'glass-card text-pink border-pink/40 hover:bg-pink/15'
+              }`}
+              title="Toggle Goal Mode celebration"
+            >
+              <Flame className="w-3.5 h-3.5" />
+              <span>{goalMode ? 'GOAL!' : 'Goal'}</span>
+            </button>
+          )}
 
           <button
             type="button"

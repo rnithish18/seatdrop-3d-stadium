@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOF, TIERS, VIP_RING, sampleSuperellipse } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
+import { getVenueById } from '../data/venues';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import {
@@ -16,6 +17,9 @@ import { createVipGlassTexture } from './proceduralTextures';
 export function StadiumStructure() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const goalMode = useSeatDropStore((s) => s.goalMode);
+  const derbyMode = useSeatDropStore((s) => s.derbyMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
+  const venue = getVenueById(activeVenueId);
   const reducedMotion = useReducedMotion();
   const preset = LIGHTING_PRESETS[timeOfDay];
 
@@ -221,7 +225,12 @@ export function StadiumStructure() {
     }
   }, []);
 
-  const ringColor = timeOfDay === 'day' ? '#A78BFA' : '#C6FF00';
+  const ringColor = derbyMode
+    ? venue.accentPrimary
+    : timeOfDay === 'day'
+      ? '#A78BFA'
+      : '#C6FF00';
+  const outerAccentColor = derbyMode ? venue.accentSecondary : '#FF2E93';
   const ringIntensity = preset.ringEmissive;
 
   // Goal Mode light show pulsing through acid lime, hot pink, cyan, violet
@@ -265,21 +274,21 @@ export function StadiumStructure() {
       haloMatRef.current.emissiveIntensity = ringIntensity;
     }
     if (outerGlowMatRef.current) {
-      outerGlowMatRef.current.color.set('#FF2E93');
-      outerGlowMatRef.current.emissive.set('#FF2E93');
+      outerGlowMatRef.current.color.set(outerAccentColor);
+      outerGlowMatRef.current.emissive.set(outerAccentColor);
       outerGlowMatRef.current.emissiveIntensity = ringIntensity * 0.72;
     }
     if (bandLowMatRef.current) {
-      bandLowMatRef.current.color.set('#8B5CF6');
-      bandLowMatRef.current.emissive.set('#8B5CF6');
+      bandLowMatRef.current.color.set(derbyMode ? venue.accentPrimary : '#8B5CF6');
+      bandLowMatRef.current.emissive.set(derbyMode ? venue.accentPrimary : '#8B5CF6');
       bandLowMatRef.current.emissiveIntensity = timeOfDay === 'day' ? 0.25 : 2.1;
     }
     if (bandHighMatRef.current) {
-      bandHighMatRef.current.color.set('#FF2E93');
-      bandHighMatRef.current.emissive.set('#FF2E93');
+      bandHighMatRef.current.color.set(outerAccentColor);
+      bandHighMatRef.current.emissive.set(outerAccentColor);
       bandHighMatRef.current.emissiveIntensity = timeOfDay === 'day' ? 0.25 : 1.9;
     }
-  }, [goalMode, ringColor, ringIntensity, timeOfDay]);
+  }, [goalMode, ringColor, outerAccentColor, derbyMode, venue.accentPrimary, ringIntensity, timeOfDay]);
 
   return (
     <group name="stadium-structure">

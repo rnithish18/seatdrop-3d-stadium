@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import type { InspectViewId, StandId, TierId } from '../config/stadiumConfig';
 import type { TimeOfDay } from '../config/theme';
+import {
+  DEFAULT_VENUE_ID,
+  getVenueById,
+  type EventMode,
+  type ShowTheme,
+  type VenueId,
+} from '../data/venues';
 import type { VibeMetric } from '../data/vibes';
 import { getSeatRecord } from '../data/seats';
 
@@ -8,6 +15,17 @@ export type QualityMode = 'high' | 'low';
 export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
 export type ActiveDrawer = 'none' | 'vibe' | 'squad';
 export type GoalTargetSide = 'left' | 'right';
+export type FootballPreset = 'none' | 'goal' | 'midfield' | 'corner' | 'goalline' | 'penalty';
+export type CricketOverlay = 'none' | 'boundary' | 'sixzone' | 'fanzones';
+export type CricketCamPreset = 'overview' | 'pitch' | 'bowler' | 'pavilion' | 'sixzone' | 'fanzone';
+export type ShowCamPreset =
+  | 'overview'
+  | 'frontrow'
+  | 'gapit'
+  | 'vipdeck'
+  | 'backstage'
+  | 'soundboard'
+  | 'balcony';
 export const VIP_UPGRADE_DELTA_INR = 5500;
 
 export interface PerfStats {
@@ -79,6 +97,30 @@ interface SeatDropState {
   tourActive: boolean;
   tourStopIndex: number;
 
+  // Batch 3: India Edition & Three Modes
+  activeMode: EventMode;
+  activeVenueId: VenueId;
+  exploreModalOpen: boolean;
+  footballPreset: FootballPreset;
+  derbyMode: boolean;
+  varReviewOpen: boolean;
+  supporterZonesVisible: boolean;
+  cricketOverlay: CricketOverlay;
+  cricketCamPreset: CricketCamPreset;
+  cricketCamSeq: number;
+  sixHitActive: boolean;
+  sixHitSeq: number;
+  chantWaveActive: boolean;
+  chantWaveSeq: number;
+  showTheme: ShowTheme;
+  showCamPreset: ShowCamPreset;
+  showCamSeq: number;
+  wristbandWave: boolean;
+  showFlashlights: boolean;
+  selectedZoneId: string | null;
+  selectedZoneLabel: string | null;
+  selectedZonePriceInr: number | null;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -143,11 +185,36 @@ interface SeatDropState {
   startTour: () => void;
   stopTour: () => void;
   setTourStopIndex: (idx: number) => void;
+
+  // Batch 3 actions
+  setExploreModalOpen: (v: boolean) => void;
+  selectVenue: (id: VenueId) => void;
+  setFootballPreset: (p: FootballPreset) => void;
+  toggleDerbyMode: () => void;
+  setVarReviewOpen: (v: boolean) => void;
+  toggleSupporterZones: () => void;
+  setCricketOverlay: (o: CricketOverlay) => void;
+  setCricketCamPreset: (p: CricketCamPreset) => void;
+  fireSixHit: () => void;
+  stopSixHit: () => void;
+  toggleChantWave: () => void;
+  setShowTheme: (t: ShowTheme) => void;
+  setShowCamPreset: (p: ShowCamPreset) => void;
+  toggleWristbandWave: () => void;
+  toggleShowFlashlights: () => void;
+  selectVenueZone: (zone: { id: string; label: string; priceInr: number } | null) => void;
 }
 
-/** Step 0: Phones default directly to LOW mode. */
+/** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
 function detectInitialQuality(): QualityMode {
   if (typeof window === 'undefined') return 'high';
+  try {
+    const q = new URLSearchParams(window.location.search).get('quality');
+    if (q === 'low') return 'low';
+    if (q === 'high') return 'high';
+  } catch {
+    // ignore URL parse issues
+  }
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const small = window.innerWidth < 768;
   const mobileUa = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || '');
@@ -160,6 +227,20 @@ function detectInitialQuality(): QualityMode {
 
 const initialQuality = detectInitialQuality();
 const isWideDesktop = typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
+const initialVenueId: VenueId = (() => {
+  if (typeof window === 'undefined') return DEFAULT_VENUE_ID;
+  try {
+    const v = new URLSearchParams(window.location.search).get('venue') as VenueId | null;
+    if (v) {
+      const found = getVenueById(v);
+      if (found.id === v) return v;
+    }
+  } catch {
+    // ignore URL parse issues
+  }
+  return DEFAULT_VENUE_ID;
+})();
+const initialVenue = getVenueById(initialVenueId);
 
 export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   qualityMode: initialQuality,
@@ -188,7 +269,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     soldSeats: 0,
   },
 
-  drillLevel: 'intro',
+  drillLevel: initialVenueId === DEFAULT_VENUE_ID ? 'intro' : 'bowl',
   activeStand: null,
   activeSectionKey: null,
   activeRow: null,
@@ -224,6 +305,29 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   vipPovSnapshot: null,
   tourActive: false,
   tourStopIndex: 0,
+
+  activeMode: initialVenue.mode,
+  activeVenueId: initialVenueId,
+  exploreModalOpen: false,
+  footballPreset: 'none',
+  derbyMode: Boolean(initialVenue.footballDetails?.isDerby),
+  varReviewOpen: false,
+  supporterZonesVisible: Boolean(initialVenue.footballDetails?.isDerby),
+  cricketOverlay: 'none',
+  cricketCamPreset: 'overview',
+  cricketCamSeq: 0,
+  sixHitActive: false,
+  sixHitSeq: 0,
+  chantWaveActive: false,
+  chantWaveSeq: 0,
+  showTheme: initialVenue.showDetails?.defaultTheme ?? 'edm',
+  showCamPreset: 'overview',
+  showCamSeq: 0,
+  wristbandWave: true,
+  showFlashlights: false,
+  selectedZoneId: initialVenue.zones[0]?.id ?? null,
+  selectedZoneLabel: initialVenue.zones[0]?.label ?? null,
+  selectedZonePriceInr: initialVenue.zones[0]?.priceInr ?? null,
 
   setQualityMode: (mode, manual = true) =>
     set({
@@ -583,4 +687,76 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       camSeq: s.camSeq + 1,
     })),
   setTourStopIndex: (tourStopIndex) => set({ tourStopIndex }),
+
+  setExploreModalOpen: (exploreModalOpen) => set({ exploreModalOpen }),
+  selectVenue: (id) => {
+    const venue = getVenueById(id);
+    set((s) => ({
+      activeVenueId: venue.id,
+      activeMode: venue.mode,
+      exploreModalOpen: false,
+      drillLevel: 'bowl',
+      activeStand: null,
+      activeSectionKey: null,
+      activeRow: null,
+      selectedSeatIndex: null,
+      activeDrawer: 'none',
+      ticketModalOpen: false,
+      vipCompareOpen: false,
+      tourActive: false,
+      goalMode: false,
+      testShotActive: false,
+      footballPreset: 'none',
+      derbyMode: Boolean(venue.footballDetails?.isDerby),
+      varReviewOpen: false,
+      supporterZonesVisible: Boolean(venue.footballDetails?.isDerby),
+      cricketOverlay: 'none',
+      cricketCamPreset: 'overview',
+      cricketCamSeq: s.cricketCamSeq + 1,
+      sixHitActive: false,
+      chantWaveActive: false,
+      showTheme: venue.showDetails?.defaultTheme ?? 'edm',
+      showCamPreset: 'overview',
+      showCamSeq: s.showCamSeq + 1,
+      wristbandWave: true,
+      showFlashlights: false,
+      selectedZoneId: venue.zones[0]?.id ?? null,
+      selectedZoneLabel: venue.zones[0]?.label ?? null,
+      selectedZonePriceInr: venue.zones[0]?.priceInr ?? null,
+      inspectOverride: null,
+      camSeq: s.camSeq + 1,
+    }));
+  },
+  setFootballPreset: (footballPreset) =>
+    set((s) => ({
+      footballPreset,
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : 'bowl',
+      inspectOverride: null,
+      camSeq: s.camSeq + 1,
+    })),
+  toggleDerbyMode: () => set((s) => ({ derbyMode: !s.derbyMode })),
+  setVarReviewOpen: (varReviewOpen) => set({ varReviewOpen }),
+  toggleSupporterZones: () => set((s) => ({ supporterZonesVisible: !s.supporterZonesVisible })),
+  setCricketOverlay: (cricketOverlay) => set({ cricketOverlay }),
+  setCricketCamPreset: (cricketCamPreset) =>
+    set((s) => ({ cricketCamPreset, cricketCamSeq: s.cricketCamSeq + 1 })),
+  fireSixHit: () =>
+    set((s) => ({ sixHitActive: true, sixHitSeq: s.sixHitSeq + 1, cricketOverlay: 'sixzone' })),
+  stopSixHit: () => set({ sixHitActive: false }),
+  toggleChantWave: () =>
+    set((s) => ({
+      chantWaveActive: !s.chantWaveActive,
+      chantWaveSeq: !s.chantWaveActive ? s.chantWaveSeq + 1 : s.chantWaveSeq,
+    })),
+  setShowTheme: (showTheme) => set({ showTheme }),
+  setShowCamPreset: (showCamPreset) =>
+    set((s) => ({ showCamPreset, showCamSeq: s.showCamSeq + 1 })),
+  toggleWristbandWave: () => set((s) => ({ wristbandWave: !s.wristbandWave })),
+  toggleShowFlashlights: () => set((s) => ({ showFlashlights: !s.showFlashlights })),
+  selectVenueZone: (zone) =>
+    set({
+      selectedZoneId: zone?.id ?? null,
+      selectedZoneLabel: zone?.label ?? null,
+      selectedZonePriceInr: zone?.priceInr ?? null,
+    }),
 }));

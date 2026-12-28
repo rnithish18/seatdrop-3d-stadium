@@ -26,6 +26,7 @@ const ROOF_BANK_ANGLES = [
 export function LightingAndFX() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const beamsEnabled = useSeatDropStore((s) => s.beamsEnabled);
+  const activeMode = useSeatDropStore((s) => s.activeMode);
   const preset = LIGHTING_PRESETS[timeOfDay];
 
   const beamUniforms = useMemo(
@@ -156,8 +157,8 @@ export function LightingAndFX() {
         </>
       )}
 
-      {/* 4 Exterior Cantilevered Floodlight Pylons */}
-      {towers.map((t) => (
+      {/* Football-only 4 Exterior Cantilevered Floodlight Pylons & 8 Roof Pods */}
+      {activeMode === 'football' && towers.map((t) => (
         <group key={`tower-${t.id}`}>
           {/* Angled pylon mast from ground plaza leaning over roof */}
           <mesh
@@ -221,7 +222,7 @@ export function LightingAndFX() {
       ))}
 
       {/* 8 Inner Roof Floodlight Pods */}
-      {ROOF_BANK_ANGLES.map((a, idx) => {
+      {activeMode === 'football' && ROOF_BANK_ANGLES.map((a, idx) => {
         const p = sampleSuperellipse(a, ROOF.innerRx + 0.8, ROOF.innerRz + 0.8);
         return (
           <mesh

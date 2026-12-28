@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { INSPECT_VIEWS } from '../config/stadiumConfig';
@@ -6,6 +6,7 @@ import { LIGHTING_PRESETS } from '../config/theme';
 import { getSeatDataset } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { CameraRig } from './CameraRig';
+import { FootballModeExtras } from './FootballModeExtras';
 import { GoalModeFX } from './GoalModeFX';
 import { LightingAndFX } from './LightingAndFX';
 import { PitchAndScreens } from './PitchAndScreens';
@@ -13,6 +14,13 @@ import { SeatsLayer } from './SeatsLayer';
 import { StadiumStructure } from './StadiumStructure';
 import { Surroundings } from './Surroundings';
 import { TestShotFX } from './TestShotFX';
+
+const CricketVenueScene = lazy(() =>
+  import('./CricketVenueScene').then((m) => ({ default: m.CricketVenueScene })),
+);
+const ShowVenueScene = lazy(() =>
+  import('./ShowVenueScene').then((m) => ({ default: m.ShowVenueScene })),
+);
 
 function detectGpuRenderer(gl: { getContext: () => WebGLRenderingContext | WebGL2RenderingContext }): string {
   try {
@@ -34,6 +42,8 @@ function PerfReporter() {
   const benchSeq = useSeatDropStore((s) => s.benchSeq);
   const camSeq = useSeatDropStore((s) => s.camSeq);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
+  const activeMode = useSeatDropStore((s) => s.activeMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const autoFallbackToLow = useSeatDropStore((s) => s.autoFallbackToLow);
   const ds = useMemo(() => getSeatDataset(), []);
   const frameCount = useRef(0);
@@ -65,7 +75,7 @@ function PerfReporter() {
       done: false,
       avgFps: 0,
     };
-  }, [benchSeq, camSeq, qualityMode]);
+  }, [benchSeq, camSeq, qualityMode, activeMode, activeVenueId]);
 
   useEffect(() => {
     const origRender = gl.render.bind(gl);
@@ -125,6 +135,7 @@ function PerfReporter() {
         }
       }
 
+      const isFootball = store.activeMode === 'football';
       setPerfStats({
         fps,
         avgFps10s: b.avgFps,
@@ -134,9 +145,9 @@ function PerfReporter() {
         triangles: trackedRef.current.sceneTriangles || gl.info.render.triangles,
         geometries: gl.info.memory.geometries,
         gpuRenderer: gpuRef.current,
-        totalSeats: ds.totalSeats,
-        availableSeats: ds.availableSeats,
-        soldSeats: ds.soldSeats,
+        totalSeats: isFootball ? ds.totalSeats : store.perfStats.totalSeats,
+        availableSeats: isFootball ? ds.availableSeats : store.perfStats.availableSeats,
+        soldSeats: isFootball ? ds.soldSeats : store.perfStats.soldSeats,
       });
       frameCount.current = 0;
       accTime.current = 0;
@@ -167,6 +178,7 @@ function ReadySignal() {
 }
 
 export function StadiumScene() {
+  const activeMode = useSeatDropStore((s) => s.activeMode);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const bloomEnabled = useSeatDropStore((s) => s.bloomEnabled);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
@@ -194,13 +206,26 @@ export function StadiumScene() {
         <fog attach="fog" args={[preset.fogColor, preset.fogNear, preset.fogFar]} />
 
         <LightingAndFX />
-        <Surroundings />
-        <StadiumStructure />
-        <PitchAndScreens />
-        <SeatsLayer />
-        <GoalModeFX />
-        <TestShotFX />
-        <CameraRig />
+        {activeMode === 'football' ? (
+          <>
+            <Surroundings />
+            <StadiumStructure />
+            <PitchAndScreens />
+            <FootballModeExtras />
+            <SeatsLayer />
+            <GoalModeFX />
+            <TestShotFX />
+            <CameraRig />
+          </>
+        ) : activeMode === 'cricket' ? (
+          <Suspense fallback={null}>
+            <CricketVenueScene />
+          </Suspense>
+        ) : (
+          <Suspense fallback={null}>
+            <ShowVenueScene />
+          </Suspense>
+        )}
         <PerfReporter />
         <ReadySignal />
 

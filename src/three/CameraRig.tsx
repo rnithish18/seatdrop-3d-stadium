@@ -35,6 +35,17 @@ interface CameraPose {
   fov: number;
 }
 
+const FOOTBALL_PRESET_POSES: Record<
+  Exclude<import('../store/useSeatDropStore').FootballPreset, 'none'>,
+  CameraPose
+> = {
+  goal: { position: [61, 4.2, 0], target: [-42, 2.2, 0], fov: 56 },
+  midfield: { position: [0, 12.5, 48], target: [0, 1.8, 0], fov: 52 },
+  corner: { position: [56, 3.8, 37], target: [42, 2.2, 0], fov: 58 },
+  goalline: { position: [52.6, 2.1, 21], target: [52.5, 1.6, 0], fov: 50 },
+  penalty: { position: [38.5, 1.75, 0], target: [52.5, 1.5, 0], fov: 58 },
+};
+
 export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, gl, scene, size } = useThree();
@@ -46,6 +57,7 @@ export function CameraRig() {
   const activeRow = useSeatDropStore((s) => s.activeRow);
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
   const inspectOverride = useSeatDropStore((s) => s.inspectOverride);
+  const footballPreset = useSeatDropStore((s) => s.footballPreset);
   const camSeq = useSeatDropStore((s) => s.camSeq);
   const tourActive = useSeatDropStore((s) => s.tourActive);
   const setTourStopIndex = useSeatDropStore((s) => s.setTourStopIndex);
@@ -99,6 +111,15 @@ export function CameraRig() {
               : isPortrait && inspectOverride !== 'above'
                 ? base.fov + 8
                 : base.fov,
+        };
+      }
+
+      if (drillLevel === 'bowl' && footballPreset !== 'none') {
+        const p = FOOTBALL_PRESET_POSES[footballPreset];
+        return {
+          position: [...p.position],
+          target: [...p.target],
+          fov: isPortrait ? p.fov + 8 : p.fov,
         };
       }
 
@@ -172,9 +193,11 @@ export function CameraRig() {
         // Elevated over-the-shoulder vantage clear above the seats behind, framing beacon + pitch
         const fwdX = Math.sin(yaw);
         const fwdZ = Math.cos(yaw);
+        // Nudge Tier 3 back-row camera slightly lower to avoid peeking under the roof fascia overhang
+        const isTier3 = ds.tierId[selectedSeatIndex] === 3;
         return {
-          position: [x - fwdX * 3.1, y + 4.35, z - fwdZ * 3.1],
-          target: [x + fwdX * 14, Math.max(1.5, y - 2.4), z + fwdZ * 14],
+          position: [x - fwdX * 3.1, y + (isTier3 ? 2.85 : 4.35), z - fwdZ * 3.1],
+          target: [x + fwdX * 14, Math.max(1.5, y - (isTier3 ? 3.1 : 2.4)), z + fwdZ * 14],
           fov: isPortrait ? 62 : 52,
         };
       }
@@ -212,6 +235,7 @@ export function CameraRig() {
     activeRow,
     selectedSeatIndex,
     inspectOverride,
+    footballPreset,
     size.width,
     size.height,
   ]);

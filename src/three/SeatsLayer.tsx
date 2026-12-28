@@ -11,6 +11,7 @@ import {
   type SectionSummary,
 } from '../data/seats';
 import { getSectionVibe, scoreToHex } from '../data/vibes';
+import { getVenueById } from '../data/venues';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { buildLowPolySeatGeometry, buildLowQualitySeatGeometry } from './geometryBuilders';
 
@@ -249,9 +250,12 @@ export function SeatsLayer() {
   const hoveredRow = useSeatDropStore((s) => s.hoveredRow);
   const hoveredSeatIndex = useSeatDropStore((s) => s.hoveredSeatIndex);
   const vibeTint = useSeatDropStore((s) => s.vibeTint);
+  const derbyMode = useSeatDropStore((s) => s.derbyMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const squadSeatIndices = useSeatDropStore((s) => s.squadSeatIndices);
   const clearHover = useSeatDropStore((s) => s.clearHover);
   const prevVibeTintRef = useRef<string | null>(null);
+  const prevDerbyRef = useRef<string>('');
   const prevQualityRef = useRef<string>(qualityMode);
 
   const registerHandle = useMemo(
@@ -294,24 +298,39 @@ export function SeatsLayer() {
         : null;
     const standDimChanged = prevStandDimRef.current !== activeStandDimKey;
     const vibeTintChanged = prevVibeTintRef.current !== vibeTint;
+    const derbyKey = derbyMode ? activeVenueId : '';
+    const derbyChanged = prevDerbyRef.current !== derbyKey;
     prevStandDimRef.current = activeStandDimKey;
     prevVibeTintRef.current = vibeTint;
+    prevDerbyRef.current = derbyKey;
+    const venue = getVenueById(activeVenueId);
 
-    // Only rewrite all 60k slots if standDim/vibeTint changed, or if qualityMode changed WITH active tint/dim
+    // Only rewrite all 60k slots if standDim/vibeTint/derby changed, or if qualityMode changed WITH active tint/dim
     const qualityChanged = prevQualityRef.current !== qualityMode;
     prevQualityRef.current = qualityMode;
-    if (standDimChanged || vibeTintChanged || (qualityChanged && (activeStandDimKey || vibeTint))) {
+    if (
+      standDimChanged ||
+      vibeTintChanged ||
+      derbyChanged ||
+      (qualityChanged && (activeStandDimKey || vibeTint || derbyMode))
+    ) {
       for (let bIdx = 0; bIdx < ds.batches.length; bIdx++) {
         const h = handles[bIdx];
         if (!h) continue;
         const batch = ds.batches[bIdx];
         const mult =
           activeStandDimKey && batch.standId !== activeStandDimKey ? COL_DIM_MULT : 1.0;
+        const derbyHex =
+          batch.standId === 'N' || batch.standId === 'W'
+            ? venue.accentPrimary
+            : venue.accentSecondary;
         for (let slot = 0; slot < batch.count; slot++) {
           const gi = batch.globalIndices[slot];
           if (vibeTint && batch.status[slot] !== STATUS_SOLD) {
             const hex = vibeHexByMetric[vibeTint][ds.blockIdx[gi] * 3 + (batch.tierId - 1)];
             tmpCol.set(hex ?? '#8B5CF6').multiplyScalar(mult);
+          } else if (derbyMode && batch.status[slot] !== STATUS_SOLD) {
+            tmpCol.set(derbyHex).multiplyScalar(mult);
           } else {
             tmpCol.setRGB(
               h.baseRGB[slot * 3] * mult,
@@ -331,11 +350,17 @@ export function SeatsLayer() {
         const batch = ds.batches[bIdx];
         const mult =
           activeStandDimKey && batch.standId !== activeStandDimKey ? COL_DIM_MULT : 1.0;
+        const derbyHex =
+          batch.standId === 'N' || batch.standId === 'W'
+            ? venue.accentPrimary
+            : venue.accentSecondary;
         h.dirtySlots.forEach((slot) => {
           const gi = batch.globalIndices[slot];
           if (vibeTint && batch.status[slot] !== STATUS_SOLD) {
             const hex = vibeHexByMetric[vibeTint][ds.blockIdx[gi] * 3 + (batch.tierId - 1)];
             tmpCol.set(hex ?? '#8B5CF6').multiplyScalar(mult);
+          } else if (derbyMode && batch.status[slot] !== STATUS_SOLD) {
+            tmpCol.set(derbyHex).multiplyScalar(mult);
           } else {
             tmpCol.setRGB(
               h.baseRGB[slot * 3] * mult,
@@ -460,6 +485,8 @@ export function SeatsLayer() {
     hoveredSeatIndex,
     vibeTint,
     vibeHexByMetric,
+    derbyMode,
+    activeVenueId,
     squadSeatIndices,
     qualityMode,
   ]);

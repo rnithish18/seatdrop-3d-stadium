@@ -113,6 +113,93 @@ class StadiumAudio {
     }, durationSec * 1000);
   }
 
+  /** Synthesized cricket crowd chant rhythm (dhol pulse + claps + crowd swell). Off by default. */
+  public triggerCricketChant(durationSec = 3.6) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) return;
+    this.stopAll();
+    const now = ctx.currentTime;
+
+    // 4-beat stadium clap / chant pulse
+    const beatOffsets = [0, 0.36, 0.72, 1.08, 1.65, 2.01, 2.37, 2.73];
+    for (const off of beatOffsets) {
+      const kick = ctx.createOscillator();
+      const kGain = ctx.createGain();
+      kick.type = 'triangle';
+      kick.frequency.setValueAtTime(140, now + off);
+      kick.frequency.exponentialRampToValueAtTime(48, now + off + 0.14);
+      kGain.gain.setValueAtTime(0.001, now + off);
+      kGain.gain.linearRampToValueAtTime(0.55, now + off + 0.01);
+      kGain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.18);
+      kick.connect(kGain);
+      kGain.connect(this.master);
+      kick.start(now + off);
+      kick.stop(now + off + 0.2);
+    }
+
+    // Filtered crowd cheer swell
+    const bufferSize = Math.floor(ctx.sampleRate * durationSec);
+    const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const out = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      out[i] = (Math.random() * 2 - 1) * 0.45;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(750, now);
+    filter.frequency.exponentialRampToValueAtTime(1550, now + durationSec * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(850, now + durationSec);
+    filter.Q.value = 1.05;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.65, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    noise.start(now);
+
+    this.stopTimer = window.setTimeout(() => {
+      this.stopTimer = null;
+    }, durationSec * 1000);
+  }
+
+  /** Synthesized festival drop stab for Live Shows (off by default). */
+  public triggerShowPulse(theme: 'edm' | 'bollywood' | 'regional' = 'edm') {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) return;
+    this.stopAll();
+    const now = ctx.currentTime;
+    const freqs =
+      theme === 'edm'
+        ? [130.81, 196.0, 261.63, 311.13]
+        : theme === 'bollywood'
+          ? [146.83, 220.0, 277.18, 329.63]
+          : [130.81, 164.81, 196.0, 293.66];
+
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = f;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(2100, now + 0.25);
+      filter.frequency.exponentialRampToValueAtTime(600, now + 1.4);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master!);
+      osc.start(now);
+      osc.stop(now + 1.55);
+    });
+  }
+
   public stopAll() {
     if (this.stopTimer !== null) {
       window.clearTimeout(this.stopTimer);

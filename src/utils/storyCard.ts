@@ -97,10 +97,20 @@ export async function generateStoryCardDataUrl(stub: CollectibleStub): Promise<s
 
   ctx.fillStyle = '#A78BFA';
   ctx.font = '700 32px "JetBrains Mono", monospace';
-  ctx.fillText(`${MATCH.home.name}  VS  ${MATCH.away.name}`, 88, 355);
+  ctx.fillText(
+    stub.eventTitle ?? `${MATCH.home.name}  VS  ${MATCH.away.name}`,
+    88,
+    355,
+  );
   ctx.fillStyle = '#9E97B8';
   ctx.font = '600 24px "JetBrains Mono", monospace';
-  ctx.fillText(`${MATCH.venue} • ${MATCH.dateLabel}`, 88, 404);
+  ctx.fillText(
+    stub.venueName
+      ? `${stub.venueName} • ${stub.subtitle ?? 'DEMO'}`
+      : `${MATCH.venue} • ${MATCH.dateLabel}`,
+    88,
+    404,
+  );
 
   // Real Seat/VIP POV Snapshot Frame (16:9 area)
   const imgX = 84;
@@ -243,7 +253,13 @@ export async function generateStoryCardDataUrl(stub: CollectibleStub): Promise<s
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.font = '600 20px "JetBrains Mono", monospace';
-  ctx.fillText('SEATDROP • PULSE ARENA • FICTIONAL MATCH DEMO', W / 2, H - 88);
+  ctx.fillText(
+    stub.footerNote
+      ? `SEATDROP • ${stub.footerNote}`
+      : 'SEATDROP • PULSE ARENA • FICTIONAL MATCH DEMO',
+    W / 2,
+    H - 88,
+  );
 
   return canvas.toDataURL('image/png');
 }

@@ -62,44 +62,44 @@ Status legend:
 
 ---
 
-## Batch 3 — India Edition & Three Modes (`Not started` — next after Batch 2)
+## Batch 3 — India Edition & Three Modes (`Done` / `Simulated`)
 ### Home & Venue Catalog
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Home screen cards: Cricket, Football, Live Shows | Not started | Distinct venue shape, seats, prices, lighting & sound per mode |
-| Browse by city & regional language category | Not started | Filter fictional events across Indian cities & languages |
-| Regional events & artist/event details cards | Not started | Fictional lineups, timings, language tags, gates, headliners |
-| Inspired-by venues (one cricket + one show first) | Not started | Narendra Modi, Chepauk, Wankhede, Chinnaswamy, Eden Gardens, Salt Lake (*inspired by, not official*) |
+| Home screen cards: Cricket, Football, Live Shows | Done | Lazy `ExploreModal.tsx` (`9.16 kB`) — verified desktop & mobile |
+| Browse by city & regional language category | Done | 5 Indian cities + 7 language filters (`Tamil` filter verified) |
+| Regional events & artist/event details cards | Done | Fictional lineups, timings, gates, chants, languages |
+| Inspired-by venues (one cricket + one show first) | Done | Narendra Modi, Chepauk, Wankhede, Chinnaswamy, Eden Gardens, Salt Lake (*inspired by, not official*; shared parameterized 3D bowls per mode) |
 
 ### Cricket Mode
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Much bigger circular/oval cricket bowl | Not started | Distinct from football superellipse |
-| Pitch strip, wickets, boundary rope, sight screens | Not started | Realistic cricket ground proportions |
-| Pavilion, dugouts, fan zones | Not started | Architectural detail & highlights |
-| Cricket scoreboard & match stats | Not started | Fictional live demo score, overs, run rate |
-| Boundary finder & six-hit zone | Not started | Highlights high-probability catch zones (estimated) |
-| Six celebration & ball trajectory arc | Not started | Fireworks/lights/confetti + flying six arc |
-| Cricket crowd chants (sound off by default) | Not started | Synthesized Web Audio chant rhythm + visual chant wave |
+| Much bigger circular/oval cricket bowl | Done | Lazy `CricketVenueScene.tsx` (`13.5 kB`), `12,632` low-poly seat markers in oversized 3-tier circular/oval shell (`58.7 FPS` LOW) |
+| Pitch strip, wickets, boundary rope, sight screens | Done | Verified 22-yard strip, wickets, 30-yard circle, boundary rope, sight screens |
+| Pavilion, dugouts, fan zones | Done | North glazed pavilion, East/West dugouts, 4 corner fan zones |
+| Cricket scoreboard & match stats | Simulated | Live demo scoreboard (`GCM 186/4`), overs, CRR, target, last 6 balls |
+| Boundary finder & six-hit zone | Simulated | Highlight overlays with estimated catch/landing zones |
+| Six celebration & ball trajectory arc | Done | Verified blazing arc, `SIX! 98m (est.)`, confetti (zero-GC reused color) |
+| Cricket crowd chants (sound off by default) | Done | Visual chant pulse wave + synthesized Web Audio dhol/clap rhythm |
 
 ### Football Mode (extending Pulse Arena / VORTEX FC vs NEON UNITED)
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Goals, corners, tunnel, supporter zones | Not started | Tunnel & corner flags added to existing bowl |
+| Goals, corners, tunnel, supporter zones | Done | Added player tunnel, 4 animated corner flags & Ultras zone glow |
 | Football scoreboard | Done | Live animated LED scoreboards (`VTX 2:1 NEU`) |
-| Goal-view, midfield, corner & goal-line views | Not started | Quick POV camera presets |
-| Penalty POV & VAR-style review screen | Not started | Simulated demo decision replay |
-| Derby mode | Not started | Split bowl colors & heightened atmosphere |
+| Goal-view, midfield, corner & goal-line views | Done | Collapsible `Match Cams • VAR • Derby` preset dock |
+| Penalty POV & VAR-style review screen | Simulated | Penalty camera + centered simulated offside calibration lines |
+| Derby mode | Done | Split-bowl Home/Away colors & roof halo accents (`55.5 FPS` LOW) |
 
 ### Live Shows Mode
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Main stage, giant LED walls, laser beams | Not started | Concert configuration inside arena |
-| Standing pit, front-row & GA zones | Not started | Distinct zones alongside seated tiers |
-| VIP & backstage zones | Not started | Artist/event info & hospitality zones |
-| Stage view preview | Not started | Seat/GA sightline aimed at center stage |
-| EDM / Bollywood / Regional themes | Not started | Color palettes, stage visuals & lighting cues |
-| Wristbands, flashlight wave & memory ticket | Not started | Synced LED glow waves + concert stub (*no acoustic rating without real data*) |
+| Main stage, giant LED walls, laser beams | Done | Lazy `ShowVenueScene.tsx` (`9.7 kB`), sweeping lasers in HQ |
+| Standing pit, front-row & GA zones | Done | Front-row rail + animated GA pit dots + flanking stands (`59.5 FPS` LOW) |
+| VIP & backstage zones | Done | Elevated VIP deck + backstage compound with camera presets |
+| Stage view preview | Done | `Front Row`, `GA Pit`, `VIP Deck`, `Backstage`, `Soundboard`, `Balcony` |
+| EDM / Bollywood / Regional themes | Done | Live shifts LED walls, colors, roof halo & optional synth stab |
+| Wristbands, flashlight wave & memory ticket | Done | Synced LED glow waves + memory ticket (*no acoustic rating without real data*) |
 
 ---
 
