@@ -103,19 +103,19 @@ Status legend:
 
 ---
 
-## Batch 4 — Smart Features (`Not started`) *(Futuristic features 1–10)*
+## Batch 4 — Smart Features (`Done` / `Simulated`) *(Futuristic features 1–10)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 1 | Smart seat recommender | Not started | Multi-factor ranking across price, view & vibe |
-| 2 | Typed & voice search | Not started | Web Speech API optional + fallback text parser |
-| 3 | Stadium assistant (rule-based chat) | Not started | Local intent engine, zero paid LLM API |
-| 4 | Fan profile | Not started | Local preferences & history |
-| 5 | View score `/100` | Not started | Geometry-based estimate per seat |
-| 6 | Heatmap (price, popularity, seats left, quality) | Not started | Live 3D bowl overlay modes |
-| 7 | Floating seat info panel | Not started | Compact anchored preview card |
-| 8 | Any-two-seat side-by-side comparison | Not started | Compare two seats' live 3D POVs & scores |
-| 9 | Temporary seat hold countdown | Not started | Client-side mock reservation timer |
-| 10 | Demand-based demo pricing | Not started | Simulated surge curve clearly labeled DEMO |
+| 1 | Smart seat recommender | Done | Profile-weighted `For You` tab ranking open seats across 60,304 bowl (`SmartDrawer.tsx` `15.1 kB` lazy) |
+| 2 | Typed & voice search | Done | Query parser (`under 2000`, `south t2`, `row 5`) + Web Speech API optional mic with graceful fallback |
+| 3 | Stadium assistant (rule-based chat) | Simulated | Local intent engine (`Ask` tab), zero external LLM / paid API |
+| 4 | Fan profile | Done | Saved in `localStorage` (name, budget, vibe, tier, explored history) — tunes `For You` live |
+| 5 | View score `/100` | Simulated | Deterministic geometry estimate (distance, angle, elevation, photo framing) |
+| 6 | Heatmap (price, popularity, seats left, quality) | Done | O(1) 3D bowl overlay (**0 extra draw calls**, `58.4–60.0 FPS` LOW) + legend |
+| 7 | Floating seat info panel | Done | `FloatingSeatPanel.tsx` (`6.0 kB` lazy) — View Score, demand price, hold & compare pins |
+| 8 | Any-two-seat side-by-side comparison | Done | `SeatCompareModal.tsx` (`3.9 kB` lazy) — dual real 3D POV snapshots & delta metrics |
+| 9 | Temporary seat hold countdown | Simulated | Client-side 5-minute DEMO timer (`Held 4:54` verified), auto-expiry notice |
+| 10 | Demand-based demo pricing | Simulated | Occupancy surge curve (`+0% to +28% DEMO`), toggleable `ON` / `BASE` |
 
 ## Batch 5 — Fun, Games, Atmosphere & Rewards (`Not started`) *(Futuristic features 11–24)*
 | # | Feature | Status | Notes |

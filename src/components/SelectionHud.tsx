@@ -32,11 +32,13 @@ export function SelectionHud() {
   const setVipUpgraded = useSeatDropStore((s) => s.setVipUpgraded);
   const minimapOpen = useSeatDropStore((s) => s.minimapOpen);
   const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
+  const smartDrawerOpen = useSeatDropStore((s) => s.smartDrawerOpen);
 
   if (drillLevel === 'intro' || drillLevel === 'pov') return null;
 
-  // On small phones, let the opened Mini-Map or Vibe/Squad drawer take center stage without overlap
-  const mobileHiddenCls = minimapOpen || activeDrawer !== 'none' ? 'hidden sm:flex' : 'flex';
+  // On small phones, let the opened Mini-Map or Vibe/Squad/Smart drawer take center stage without overlap
+  const mobileHiddenCls =
+    minimapOpen || activeDrawer !== 'none' || smartDrawerOpen ? 'hidden sm:flex' : 'flex';
 
   // Bowl level: quick stand selector pills + live hover readout
   if (drillLevel === 'bowl') {

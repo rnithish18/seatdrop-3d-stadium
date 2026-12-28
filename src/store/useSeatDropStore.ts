@@ -9,6 +9,12 @@ import {
   type VenueId,
 } from '../data/venues';
 import type { VibeMetric } from '../data/vibes';
+import {
+  loadFanProfile,
+  saveFanProfile,
+  type FanProfile,
+  type HeatmapMode,
+} from '../data/smart';
 import { getSeatRecord } from '../data/seats';
 
 export type QualityMode = 'high' | 'low';
@@ -26,7 +32,9 @@ export type ShowCamPreset =
   | 'backstage'
   | 'soundboard'
   | 'balcony';
+export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
 export const VIP_UPGRADE_DELTA_INR = 5500;
+export const HOLD_DURATION_MS = 5 * 60 * 1000;
 
 export interface PerfStats {
   fps: number;
@@ -121,6 +129,21 @@ interface SeatDropState {
   selectedZoneLabel: string | null;
   selectedZonePriceInr: number | null;
 
+  // Batch 4: Smart Features
+  smartDrawerOpen: boolean;
+  smartTab: SmartTab;
+  heatmapMode: HeatmapMode | null;
+  demandPricingEnabled: boolean;
+  compareSeatA: number | null;
+  compareSeatB: number | null;
+  compareModalOpen: boolean;
+  compareSnapA: string | null;
+  compareSnapB: string | null;
+  holdSeatIndex: number | null;
+  holdExpiresAt: number | null;
+  holdExpiredNotice: boolean;
+  fanProfile: FanProfile;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -203,6 +226,21 @@ interface SeatDropState {
   toggleWristbandWave: () => void;
   toggleShowFlashlights: () => void;
   selectVenueZone: (zone: { id: string; label: string; priceInr: number } | null) => void;
+
+  // Batch 4 actions
+  setSmartDrawerOpen: (v: boolean) => void;
+  toggleSmartDrawer: (tab?: SmartTab) => void;
+  setSmartTab: (t: SmartTab) => void;
+  setHeatmapMode: (m: HeatmapMode | null) => void;
+  setDemandPricingEnabled: (v: boolean) => void;
+  pinCompareSeat: (slot: 'A' | 'B', globalIndex: number) => void;
+  openCompareModal: (snapA?: string | null, snapB?: string | null) => void;
+  closeCompareModal: () => void;
+  clearCompareSeats: () => void;
+  holdSeat: (globalIndex: number) => void;
+  releaseHold: (expired?: boolean) => void;
+  dismissHoldExpiredNotice: () => void;
+  updateFanProfile: (patch: Partial<FanProfile>) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -329,6 +367,20 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   selectedZoneLabel: initialVenue.zones[0]?.label ?? null,
   selectedZonePriceInr: initialVenue.zones[0]?.priceInr ?? null,
 
+  smartDrawerOpen: false,
+  smartTab: 'search',
+  heatmapMode: null,
+  demandPricingEnabled: true,
+  compareSeatA: null,
+  compareSeatB: null,
+  compareModalOpen: false,
+  compareSnapA: null,
+  compareSnapB: null,
+  holdSeatIndex: null,
+  holdExpiresAt: null,
+  holdExpiredNotice: false,
+  fanProfile: loadFanProfile(),
+
   setQualityMode: (mode, manual = true) =>
     set({
       qualityMode: mode,
@@ -450,18 +502,27 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
 
   selectSeat: (globalIndex) => {
     const rec = getSeatRecord(globalIndex);
-    set((s) => ({
-      drillLevel: 'seat',
-      activeStand: rec.stand,
-      activeSectionKey: rec.sectionKey,
-      activeRow: rec.row,
-      selectedSeatIndex: globalIndex,
-      hoveredSeatIndex: null,
-      minimapTier: rec.tier,
-      inspectOverride: null,
-      testShotActive: false,
-      camSeq: s.camSeq + 1,
-    }));
+    set((s) => {
+      const nextExplored = [
+        globalIndex,
+        ...s.fanProfile.exploredSeats.filter((x) => x !== globalIndex),
+      ].slice(0, 12);
+      const nextProfile = { ...s.fanProfile, exploredSeats: nextExplored };
+      saveFanProfile(nextProfile);
+      return {
+        drillLevel: 'seat',
+        activeStand: rec.stand,
+        activeSectionKey: rec.sectionKey,
+        activeRow: rec.row,
+        selectedSeatIndex: globalIndex,
+        hoveredSeatIndex: null,
+        minimapTier: rec.tier,
+        inspectOverride: null,
+        testShotActive: false,
+        fanProfile: nextProfile,
+        camSeq: s.camSeq + 1,
+      };
+    });
   },
 
   enterPov: (globalIndex) => {
@@ -557,9 +618,14 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   toggleDrawer: (d) =>
     set((s) => ({
       activeDrawer: s.activeDrawer === d ? 'none' : d,
+      smartDrawerOpen: false,
       minimapOpen: s.activeDrawer === d ? s.minimapOpen : window.innerWidth >= 768 ? s.minimapOpen : false,
     })),
-  setVibeTint: (vibeTint) => set({ vibeTint }),
+  setVibeTint: (vibeTint) =>
+    set((s) => ({
+      vibeTint,
+      heatmapMode: vibeTint ? null : s.heatmapMode,
+    })),
   setSquadSize: (n) =>
     set((s) => {
       const clamped = Math.max(2, Math.min(8, Math.round(n)));
@@ -758,5 +824,46 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       selectedZoneId: zone?.id ?? null,
       selectedZoneLabel: zone?.label ?? null,
       selectedZonePriceInr: zone?.priceInr ?? null,
+    }),
+
+  setSmartDrawerOpen: (smartDrawerOpen) => set({ smartDrawerOpen }),
+  toggleSmartDrawer: (tab) =>
+    set((s) => ({
+      smartDrawerOpen: tab ? (s.smartDrawerOpen && s.smartTab === tab ? false : true) : !s.smartDrawerOpen,
+      smartTab: tab ?? s.smartTab,
+      activeDrawer: 'none',
+    })),
+  setSmartTab: (smartTab) => set({ smartTab }),
+  setHeatmapMode: (heatmapMode) => set({ heatmapMode, vibeTint: heatmapMode ? null : get().vibeTint }),
+  setDemandPricingEnabled: (demandPricingEnabled) => set({ demandPricingEnabled }),
+  pinCompareSeat: (slot, globalIndex) =>
+    set(slot === 'A' ? { compareSeatA: globalIndex } : { compareSeatB: globalIndex }),
+  openCompareModal: (snapA, snapB) =>
+    set((s) => ({
+      compareModalOpen: true,
+      compareSnapA: snapA !== undefined ? snapA : s.compareSnapA,
+      compareSnapB: snapB !== undefined ? snapB : s.compareSnapB,
+    })),
+  closeCompareModal: () => set({ compareModalOpen: false }),
+  clearCompareSeats: () =>
+    set({ compareSeatA: null, compareSeatB: null, compareSnapA: null, compareSnapB: null, compareModalOpen: false }),
+  holdSeat: (globalIndex) =>
+    set({
+      holdSeatIndex: globalIndex,
+      holdExpiresAt: Date.now() + HOLD_DURATION_MS,
+      holdExpiredNotice: false,
+    }),
+  releaseHold: (expired = false) =>
+    set({
+      holdSeatIndex: null,
+      holdExpiresAt: null,
+      holdExpiredNotice: expired,
+    }),
+  dismissHoldExpiredNotice: () => set({ holdExpiredNotice: false }),
+  updateFanProfile: (patch) =>
+    set((s) => {
+      const next = { ...s.fanProfile, ...patch };
+      saveFanProfile(next);
+      return { fanProfile: next };
     }),
 }));

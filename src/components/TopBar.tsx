@@ -7,6 +7,7 @@ import {
   Gauge,
   Moon,
   Play,
+  Search,
   Sparkles,
   Square,
   Sun,
@@ -127,6 +128,8 @@ export function TopBar() {
   const activeMode = useSeatDropStore((s) => s.activeMode);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const setExploreModalOpen = useSeatDropStore((s) => s.setExploreModalOpen);
+  const smartDrawerOpen = useSeatDropStore((s) => s.smartDrawerOpen);
+  const toggleSmartDrawer = useSeatDropStore((s) => s.toggleSmartDrawer);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -175,7 +178,7 @@ export function TopBar() {
                       ? '360° POV'
                       : drillLevel === 'vip'
                         ? 'VIP SUITE'
-                        : 'B3 • DEMO'}
+                        : 'B4 • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
@@ -215,6 +218,19 @@ export function TopBar() {
 
             {activeMode === 'football' && (
               <>
+                <button
+                  type="button"
+                  onClick={() => toggleSmartDrawer()}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                    smartDrawerOpen
+                      ? 'bg-cyan text-void border-cyan shadow-[0_0_16px_rgba(34,211,238,0.55)]'
+                      : 'glass-card text-ink/90 hover:border-cyan/50'
+                  }`}
+                  title="Smart Search, Recommender, Heatmap, Assistant & Profile"
+                >
+                  <Search className={`w-3 h-3 ${smartDrawerOpen ? 'text-void' : 'text-cyan'}`} />
+                  <span className={smartDrawerOpen ? 'text-void' : ''}>Smart</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => toggleDrawer('vibe')}

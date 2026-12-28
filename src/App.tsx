@@ -23,6 +23,15 @@ const ExploreModal = lazy(() =>
 const ModeHud = lazy(() =>
   import('./components/ModeHud').then((m) => ({ default: m.ModeHud })),
 );
+const SmartDrawer = lazy(() =>
+  import('./components/SmartDrawer').then((m) => ({ default: m.SmartDrawer })),
+);
+const FloatingSeatPanel = lazy(() =>
+  import('./components/FloatingSeatPanel').then((m) => ({ default: m.FloatingSeatPanel })),
+);
+const SeatCompareModal = lazy(() =>
+  import('./components/SeatCompareModal').then((m) => ({ default: m.SeatCompareModal })),
+);
 
 function GoalFlashBanner() {
   const goalMode = useSeatDropStore((s) => s.goalMode);
@@ -100,6 +109,9 @@ export default function App() {
       )}
       <Suspense fallback={null}>
         <ModeHud />
+        <SmartDrawer />
+        <FloatingSeatPanel />
+        <SeatCompareModal />
         <ExploreModal />
         <CheckoutModal />
       </Suspense>
