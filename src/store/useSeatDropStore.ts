@@ -23,6 +23,7 @@ import {
   type ThemePresetId,
   type WeatherPreset,
 } from '../data/atmosphere';
+import type { MatchdayPhase, TwinCategory } from '../data/matchday';
 import { getSeatRecord } from '../data/seats';
 
 export type QualityMode = 'high' | 'low';
@@ -42,6 +43,7 @@ export type ShowCamPreset =
   | 'balcony';
 export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
 export type FunTab = 'fx' | 'passport' | 'lineup' | 'director' | 'theme';
+export type MatchdayTab = 'twin' | 'food' | 'merch' | 'parking' | 'access' | 'sim';
 export const VIP_UPGRADE_DELTA_INR = 5500;
 export const HOLD_DURATION_MS = 5 * 60 * 1000;
 
@@ -167,6 +169,17 @@ interface SeatDropState {
   directorShotLabel: string;
   funProgress: FunProgress;
 
+  // Batch 6: Matchday, Digital Twin & Accessibility
+  matchdayDrawerOpen: boolean;
+  matchdayTab: MatchdayTab;
+  twinPinsVisible: boolean;
+  twinFilter: TwinCategory | 'all';
+  selectedPoiId: string | null;
+  bookedParkingId: string | null;
+  accessibleRouteActive: boolean;
+  matchdayPhase: MatchdayPhase;
+  demoCart: Record<string, number>;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -280,6 +293,20 @@ interface SeatDropState {
   setThemePreset: (t: ThemePresetId) => void;
   updateAvatar: (patch: Partial<FanAvatarConfig>) => void;
   unlockBadge: (badgeId: string, xpBonus?: number) => void;
+
+  // Batch 6 actions
+  setMatchdayDrawerOpen: (v: boolean) => void;
+  toggleMatchdayDrawer: (tab?: MatchdayTab) => void;
+  setMatchdayTab: (t: MatchdayTab) => void;
+  setTwinPinsVisible: (v: boolean) => void;
+  setTwinFilter: (f: TwinCategory | 'all') => void;
+  setSelectedPoiId: (id: string | null) => void;
+  bookParking: (id: string | null) => void;
+  setAccessibleRouteActive: (v: boolean) => void;
+  setMatchdayPhase: (p: MatchdayPhase) => void;
+  addCartItem: (itemId: string) => void;
+  removeCartItem: (itemId: string) => void;
+  clearCart: () => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -432,6 +459,16 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   directorActive: false,
   directorShotLabel: 'Hero Orbit',
   funProgress: loadFunProgress(),
+
+  matchdayDrawerOpen: false,
+  matchdayTab: 'twin',
+  twinPinsVisible: false,
+  twinFilter: 'all',
+  selectedPoiId: null,
+  bookedParkingId: null,
+  accessibleRouteActive: false,
+  matchdayPhase: 'kickoff',
+  demoCart: {},
 
   setQualityMode: (mode, manual = true) =>
     set({
@@ -672,6 +709,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeDrawer: s.activeDrawer === d ? 'none' : d,
       smartDrawerOpen: false,
       funDrawerOpen: false,
+      matchdayDrawerOpen: false,
       minimapOpen: s.activeDrawer === d ? s.minimapOpen : window.innerWidth >= 768 ? s.minimapOpen : false,
     })),
   setVibeTint: (vibeTint) =>
@@ -900,6 +938,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       smartTab: tab ?? s.smartTab,
       activeDrawer: 'none',
       funDrawerOpen: false,
+      matchdayDrawerOpen: false,
     })),
   setSmartTab: (smartTab) => set({ smartTab }),
   setHeatmapMode: (heatmapMode) => set({ heatmapMode, vibeTint: heatmapMode ? null : get().vibeTint }),
@@ -942,6 +981,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       funTab: tab ?? s.funTab,
       activeDrawer: 'none',
       smartDrawerOpen: false,
+      matchdayDrawerOpen: false,
     })),
   setFunTab: (funTab) => set({ funTab }),
   setWeatherPreset: (weatherPreset) => {
@@ -1028,4 +1068,44 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       saveFunProgress(nextProgress);
       return { funProgress: nextProgress };
     }),
+
+  setMatchdayDrawerOpen: (matchdayDrawerOpen) => set({ matchdayDrawerOpen }),
+  toggleMatchdayDrawer: (tab) =>
+    set((s) => {
+      const nextOpen = tab
+        ? s.matchdayDrawerOpen && s.matchdayTab === tab
+          ? false
+          : true
+        : !s.matchdayDrawerOpen;
+      return {
+        matchdayDrawerOpen: nextOpen,
+        matchdayTab: tab ?? s.matchdayTab,
+        twinPinsVisible: nextOpen ? true : s.twinPinsVisible,
+        activeDrawer: 'none',
+        smartDrawerOpen: false,
+        funDrawerOpen: false,
+      };
+    }),
+  setMatchdayTab: (matchdayTab) => set({ matchdayTab }),
+  setTwinPinsVisible: (twinPinsVisible) => set({ twinPinsVisible }),
+  setTwinFilter: (twinFilter) => set({ twinFilter }),
+  setSelectedPoiId: (selectedPoiId) => set({ selectedPoiId }),
+  bookParking: (bookedParkingId) =>
+    set({ bookedParkingId, twinPinsVisible: true }),
+  setAccessibleRouteActive: (accessibleRouteActive) =>
+    set({ accessibleRouteActive, twinPinsVisible: accessibleRouteActive ? true : get().twinPinsVisible }),
+  setMatchdayPhase: (matchdayPhase) => set({ matchdayPhase }),
+  addCartItem: (itemId) =>
+    set((s) => ({
+      demoCart: { ...s.demoCart, [itemId]: (s.demoCart[itemId] ?? 0) + 1 },
+    })),
+  removeCartItem: (itemId) =>
+    set((s) => {
+      const cur = s.demoCart[itemId] ?? 0;
+      const next = { ...s.demoCart };
+      if (cur <= 1) delete next[itemId];
+      else next[itemId] = cur - 1;
+      return { demoCart: next };
+    }),
+  clearCart: () => set({ demoCart: {} }),
 }));

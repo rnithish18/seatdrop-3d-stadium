@@ -135,17 +135,17 @@ Status legend:
 | 23 | Starting lineups / setlist panel | Simulated | Fictional squads & concert setlist per active mode |
 | 24 | Simulated live match events feed | Simulated | Rotating mode-specific demo ticker clearly labeled `DEMO` |
 
-## Batch 6 — Matchday, Digital Twin & Accessibility (`Not started`) *(Futuristic features 25–32)*
+## Batch 6 — Matchday, Digital Twin & Accessibility (`Partial` — built, pending browser pass) *(Futuristic features 25–32)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 25 | Clickable digital twin map | Not started | Concourse, gates & POI pins |
-| 26 | Gates & entry recommendations | Not started | Closest gate from seat |
-| 27 | Food & beverage demo ordering | Not started | Mock cart & pickup pin |
-| 28 | Merchandise demo booth | Not started | Fictional jersey & scarf drops |
-| 29 | Restrooms, medical & emergency exits | Not started | Clearly marked POI overlays |
-| 30 | Parking booking & approach route | Not started | Demo slot + visual route line |
-| 31 | Accessible seats & step-free routes | Not started | Wheelchair bay markers + lift routes |
-| 32 | Full matchday simulator | Not started | Timeline: arrival → kickoff → halftime → exit |
+| 25 | Clickable digital twin map | Partial | 3D POI pins (`DigitalTwinFX.tsx` `2.01 kB` lazy) + clickable SVG concourse map |
+| 26 | Gates & entry recommendations | Partial | Auto-suggests closest gate (`A–D`) from active stand/seat with est. walk time |
+| 27 | Food & beverage demo ordering | Simulated | Mock menu & shared cart checkout (`DEMO — no real payment`) |
+| 28 | Merchandise demo booth | Simulated | Fictional jersey, scarf, cap & poster drops in shared DEMO cart |
+| 29 | Restrooms, medical & emergency exits | Partial | Filterable POI pins & SVG map overlays |
+| 30 | Parking booking & approach route | Simulated | Demo slots `P1–P4` + glowing 3D approach route tube to matching gate |
+| 31 | Accessible seats & step-free routes | Simulated | Tier 1 wheelchair bays + lime step-free route line + real-venue disclaimer |
+| 32 | Full matchday simulator | Simulated | 5-phase timeline (`Arrival → Exit`) adjusting lighting, queue & energy |
 
 ## Batch 7 — Experimental (`Not started`) *(Futuristic features 33–35)*
 | # | Feature | Status | Notes |

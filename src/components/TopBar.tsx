@@ -5,6 +5,7 @@ import {
   Compass,
   Flame,
   Gauge,
+  Map as MapIcon,
   Moon,
   Play,
   Search,
@@ -132,6 +133,8 @@ export function TopBar() {
   const toggleSmartDrawer = useSeatDropStore((s) => s.toggleSmartDrawer);
   const funDrawerOpen = useSeatDropStore((s) => s.funDrawerOpen);
   const toggleFunDrawer = useSeatDropStore((s) => s.toggleFunDrawer);
+  const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
+  const toggleMatchdayDrawer = useSeatDropStore((s) => s.toggleMatchdayDrawer);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -180,7 +183,7 @@ export function TopBar() {
                       ? '360° POV'
                       : drillLevel === 'vip'
                         ? 'VIP SUITE'
-                        : 'B5 • DEMO'}
+                        : 'B6 • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
@@ -288,6 +291,22 @@ export function TopBar() {
               <Flame className={`w-3 h-3 ${funDrawerOpen ? 'text-ink' : 'text-pink'}`} />
               <span>Fun</span>
             </button>
+
+            {activeMode === 'football' && (
+              <button
+                type="button"
+                onClick={() => toggleMatchdayDrawer()}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                  matchdayDrawerOpen
+                    ? 'bg-lime text-void border-lime shadow-[0_0_16px_rgba(198,255,0,0.45)]'
+                    : 'glass-card text-ink/90 hover:border-lime/50'
+                }`}
+                title="Matchday Digital Twin, Food, Merch, Parking, Accessibility & Simulator"
+              >
+                <MapIcon className={`w-3 h-3 ${matchdayDrawerOpen ? 'text-void' : 'text-lime'}`} />
+                <span>Twin</span>
+              </button>
+            )}
 
             <button
               type="button"

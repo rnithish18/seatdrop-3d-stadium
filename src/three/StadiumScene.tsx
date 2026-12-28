@@ -24,6 +24,9 @@ const ShowVenueScene = lazy(() =>
 const AtmosphereFX = lazy(() =>
   import('./AtmosphereFX').then((m) => ({ default: m.AtmosphereFX })),
 );
+const DigitalTwinFX = lazy(() =>
+  import('./DigitalTwinFX').then((m) => ({ default: m.DigitalTwinFX })),
+);
 
 function detectGpuRenderer(gl: { getContext: () => WebGLRenderingContext | WebGL2RenderingContext }): string {
   try {
@@ -243,6 +246,7 @@ export function StadiumScene() {
         )}
         <Suspense fallback={null}>
           <AtmosphereFX />
+          <DigitalTwinFX />
         </Suspense>
         <PerfReporter />
         <ReadySignal />

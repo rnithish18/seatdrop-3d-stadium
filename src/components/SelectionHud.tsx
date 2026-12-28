@@ -34,12 +34,13 @@ export function SelectionHud() {
   const activeDrawer = useSeatDropStore((s) => s.activeDrawer);
   const smartDrawerOpen = useSeatDropStore((s) => s.smartDrawerOpen);
   const funDrawerOpen = useSeatDropStore((s) => s.funDrawerOpen);
+  const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
 
   if (drillLevel === 'intro' || drillLevel === 'pov') return null;
 
-  // On small phones, let the opened Mini-Map or Vibe/Squad/Smart/Fun drawer take center stage without overlap
+  // On small phones, let the opened Mini-Map or Vibe/Squad/Smart/Fun/Twin drawer take center stage without overlap
   const mobileHiddenCls =
-    minimapOpen || activeDrawer !== 'none' || smartDrawerOpen || funDrawerOpen
+    minimapOpen || activeDrawer !== 'none' || smartDrawerOpen || funDrawerOpen || matchdayDrawerOpen
       ? 'hidden sm:flex'
       : 'flex';
 
