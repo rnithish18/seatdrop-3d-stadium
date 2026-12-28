@@ -20,7 +20,29 @@ Other scripts:
 
 ---
 
-## Features Built (Phases 1–4)
+## Features Built (Phases 1–4 + Batches 3–7)
+
+### India Edition & Three Modes (Batch 3)
+- **Explore Modal (`Modes`)**: Browse **Football**, **Cricket**, and **Live Shows** by Indian city (`Ahmedabad`, `Mumbai`, `Chennai`, `Bengaluru`, `Kolkata`) and regional language (`English`, `Hindi`, `Tamil`, `Bengali`, `Kannada`, `Gujarati`, `Multi-lingual`). All fictional events; venues explicitly labeled **"inspired by, not official"**.
+- **Cricket Mode (`Motera Titan Dome` & 4 more)**: Oversized circular/oval 3-tier bowl (`12,632` low-poly seat markers), 22-yard pitch, wickets, 30-yard circle, boundary rope, sight screens, pavilion, dugouts, 4 fan zones, live DEMO scoreboard (`GCM 186/4`), Boundary/Six Zone overlays, **`Hit Six!`** trajectory arc + confetti, and Web Audio chant rhythm (sound OFF by default).
+- **Football Mode Upgrades (`Pulse Arena` & `Eastern Colossus`)**: Tunnel, corner flags, Ultras zones, collapsible `Match Cams • VAR • Derby` dock (`Goal View`, `Midfield`, `Corner`, `Goal Line`, `Penalty POV`), split-bowl Derby mode, and simulated `VAR REVIEW SCREEN`.
+- **Live Shows Mode (`Pulse Live Amphidome` & `Marina Nights Arena`)**: Main stage + thrust catwalk, animated LED walls, lasers (`HQ`), Front-Row, GA Standing Pit, VIP Deck, Backstage, **`EDM` / `Bollywood` / `Regional`** themes, wristbands & flashlight wave, and Live Show Memory Tickets (*no acoustic rating without real data*).
+
+### Smart Booking (Batch 4)
+- **`Smart` Drawer**: Typed & optional Web Speech API **voice search**, profile-weighted **`For You` recommender**, **4-mode 3D heatmap** (`Price`, `Popularity`, `Seats Left`, `View Quality` — **0 extra draw calls**), local rule-based **`Ask` assistant** (zero paid LLM APIs), and `localStorage` **Fan Profile**.
+- **Floating Seat Panel & Compare A vs B**: Geometry-based **View Score `/100` (`est.`)**, toggleable **demand-based DEMO pricing** (`+0–28%`), **`Hold Seat (5m DEMO)`** countdown, and **any-two-seat side-by-side 3D POV comparison**.
+
+### Atmosphere, Rewards & Matchday Twin (Batches 5–6)
+- **`Fun` Hub**: **Space-to-Stadium Dive**, **Weather** (`Clear`, `Rain`, `Mist`, `Haze`), **Fireworks & Lasers**, **22 Player Holograms**, **Crowd Chants** & **Energy Meter**, **Simulated Live Feed**, **Fan Passport**, **8 Badges**, **Demo Leaderboard**, **Custom SVG Avatar**, **Lineups / Setlists**, **Camera Director**, and **Theme Customizer** (`Cyber Neon`, `Solar Gold`, `Ice Matrix`, `Desi Sunset`).
+- **`Twin` Drawer**: Clickable 3D POI pins & SVG concourse map, **recommended entry gate**, **Food & Merch DEMO cart**, **Parking booking + 3D approach route**, **Accessible bays + step-free route**, and **5-phase Matchday Simulator** (`Arrival → Exit`).
+
+### Experimental Labs (Batch 7)
+- **`Labs` Modal**: **WebXR VR** (`navigator.xr` check + stereo fallback preview), **AR-style corridor navigation preview** (optional camera toggle with graceful fallback), and **Virtual Fan Lounge** (local simulated bot avatars & emotes).
+
+### Deep Links
+- `?quality=low` or `?quality=high` — override initial quality preset
+- `?venue=<id>` — jump directly into e.g. `motera-titan-dome`, `pulse-live-amphidome`, or `eastern-colossus`
+- `?squad=...` — hydrate a fixed-seed side-by-side Squad selection
 
 ### Stadium & Rendering
 - **Parametric oval bowl** (`src/config/stadiumConfig.ts`): 3 seating tiers (`23 / 21 / 25` rows), 36 radial blocks separated by aisles, glass VIP skyboxes, floating roof canopy with glowing inner halo & dual exterior neon rings, 4 cantilevered floodlight pylons, 8 roof flood pods, animated LED fascia ribbons, giant scoreboards, regulation `105×68m` pitch, and a lit surrounding park with bollards, instanced trees, and skyline silhouettes.
@@ -65,11 +87,14 @@ Other scripts:
 ---
 
 ## Measured Performance (`1440×900`, `Intel(R) UHD Graphics 0x000046A3`)
-Measured with all **60,304 seats visibly rendered** over a full steady-state `10s avg ✓` window (see `Stats` → `Re-measure 10s`):
-- **LOW:** `39.6 FPS` 10s avg (`35–53` live) · `94` draw calls · `410,558` triangles
-- **HQ:** `28.8 FPS` 10s avg (`~31` live) · `98` draw calls · `772,446` triangles
+Measured against the production build (`vite preview`) over steady-state `10s avg ✓` windows (see `Stats` → `Re-measure 10s`):
+- **Football LOW (`PULSE ARENA`, 60,304 seats):** **`58.4–60.0 FPS`** `10s avg ✓` · `94–108` draw calls · `410,558–410,728` triangles
+- **Football HQ (`PULSE ARENA`, Bloom + beams):** **`32.0 FPS`** `10s avg ✓` · `101` draw calls · `772,534` triangles
+- **Cricket LOW (`MOTERA TITAN DOME`, 12,632 markers):** **`59.1 FPS`** `10s avg ✓` · `38` draw calls · `154,642` triangles
+- **Live Shows LOW (`PULSE LIVE AMPHIDOME`, 2,284 seat+pit):** **`59.5 FPS`** `10s avg ✓` · `21–45` draw calls · `59,760–60,032` triangles
+- **Football LOW w/ ALL Batch 5 FX ON (Rain + Pyro + Lasers + 22 Holograms):** **`36.4 FPS`** `10s avg ✓` · `116` draw calls · `412,082` triangles
 
-*(Discrete laptop GPUs will run significantly higher; integrated Intel UHD sits below 60 FPS in full 3D bowl view.)*
+*(Phones default to `LOW`; real mid-range phone hardware has not been measured yet. Discrete laptop GPUs will run higher.)*
 
 ---
 

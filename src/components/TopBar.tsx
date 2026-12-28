@@ -5,6 +5,7 @@ import {
   Compass,
   Flame,
   Gauge,
+  Glasses,
   Map as MapIcon,
   Moon,
   Play,
@@ -135,6 +136,7 @@ export function TopBar() {
   const toggleFunDrawer = useSeatDropStore((s) => s.toggleFunDrawer);
   const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
   const toggleMatchdayDrawer = useSeatDropStore((s) => s.toggleMatchdayDrawer);
+  const setLabsModalOpen = useSeatDropStore((s) => s.setLabsModalOpen);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
@@ -183,7 +185,7 @@ export function TopBar() {
                       ? '360° POV'
                       : drillLevel === 'vip'
                         ? 'VIP SUITE'
-                        : 'B6 • DEMO'}
+                        : 'B7 • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
@@ -307,6 +309,16 @@ export function TopBar() {
                 <span>Twin</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setLabsModalOpen(true)}
+              className="glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition text-ink/90 hover:border-violet/60"
+              title="Experimental Labs: WebXR VR, AR-style Nav & Simulated Fan Lounge"
+            >
+              <Glasses className="w-3 h-3 text-violet-bright" />
+              <span className="hidden sm:inline">Labs</span>
+            </button>
 
             <button
               type="button"

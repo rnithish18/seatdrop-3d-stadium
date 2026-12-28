@@ -44,6 +44,7 @@ export type ShowCamPreset =
 export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
 export type FunTab = 'fx' | 'passport' | 'lineup' | 'director' | 'theme';
 export type MatchdayTab = 'twin' | 'food' | 'merch' | 'parking' | 'access' | 'sim';
+export type LabsTab = 'vr' | 'ar' | 'lounge';
 export const VIP_UPGRADE_DELTA_INR = 5500;
 export const HOLD_DURATION_MS = 5 * 60 * 1000;
 
@@ -180,6 +181,10 @@ interface SeatDropState {
   matchdayPhase: MatchdayPhase;
   demoCart: Record<string, number>;
 
+  // Batch 7: Experimental Labs (WebXR VR, AR Nav, Fan Lounge)
+  labsModalOpen: boolean;
+  labsTab: LabsTab;
+
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
   toggleQualityMode: () => void;
@@ -307,6 +312,10 @@ interface SeatDropState {
   addCartItem: (itemId: string) => void;
   removeCartItem: (itemId: string) => void;
   clearCart: () => void;
+
+  // Batch 7 actions
+  setLabsModalOpen: (v: boolean) => void;
+  setLabsTab: (t: LabsTab) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -469,6 +478,9 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   accessibleRouteActive: false,
   matchdayPhase: 'kickoff',
   demoCart: {},
+
+  labsModalOpen: false,
+  labsTab: 'vr',
 
   setQualityMode: (mode, manual = true) =>
     set({
@@ -1108,4 +1120,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       return { demoCart: next };
     }),
   clearCart: () => set({ demoCart: {} }),
+
+  setLabsModalOpen: (labsModalOpen) => set({ labsModalOpen }),
+  setLabsTab: (labsTab) => set({ labsTab }),
 }));

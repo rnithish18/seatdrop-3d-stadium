@@ -39,6 +39,9 @@ const FunDrawer = lazy(() =>
 const MatchdayDrawer = lazy(() =>
   import('./components/MatchdayDrawer').then((m) => ({ default: m.MatchdayDrawer })),
 );
+const LabsModal = lazy(() =>
+  import('./components/LabsModal').then((m) => ({ default: m.LabsModal })),
+);
 
 function DirectorBanner() {
   const active = useSeatDropStore((s) => s.directorActive);
@@ -153,6 +156,7 @@ export default function App() {
         <FloatingSeatPanel />
         <SeatCompareModal />
         <ExploreModal />
+        <LabsModal />
         <CheckoutModal />
       </Suspense>
       <DirectorBanner />

@@ -147,9 +147,9 @@ Status legend:
 | 31 | Accessible seats & step-free routes | Simulated | Tier 1 wheelchair bays + lime step-free route line + real-venue disclaimer |
 | 32 | Full matchday simulator | Simulated | 5-phase timeline (`Arrival → Exit`) adjusting lighting, queue & energy |
 
-## Batch 7 — Experimental (`Not started`) *(Futuristic features 33–35)*
+## Batch 7 — Experimental (`Partial` / `Simulated` — built, pending browser pass) *(Futuristic features 33–35)*
 | # | Feature | Status | Notes |
 | --- | --- | --- | --- |
-| 33 | WebXR VR mode | Not started | Graceful fallback on non-XR devices |
-| 34 | AR-style navigation preview | Not started | Camera/compass overlay or simulated corridor |
-| 35 | Virtual fan lounge (simulated avatars) | Not started | Local animated crowd bots, clearly labeled simulated |
+| 33 | WebXR VR mode | Partial | `LabsModal.tsx` (`11.82 kB` lazy) — `navigator.xr` check + stereo fallback preview |
+| 34 | AR-style navigation preview | Simulated | Compass HUD, 3 waypoints, optional explicit camera toggle w/ fallback |
+| 35 | Virtual fan lounge (simulated avatars) | Simulated | 5 animated bot avatars + custom user avatar, emotes & local chat (no multiplayer server) |
