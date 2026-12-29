@@ -36,8 +36,17 @@ Other scripts:
 - **`Fun` Hub**: **Space-to-Stadium Dive**, **Weather** (`Clear`, `Rain`, `Mist`, `Haze`), **Fireworks & Lasers**, **22 Player Holograms**, **Crowd Chants** & **Energy Meter**, **Simulated Live Feed**, **Fan Passport**, **8 Badges**, **Demo Leaderboard**, **Custom SVG Avatar**, **Lineups / Setlists**, **Camera Director**, and **Theme Customizer** (`Cyber Neon`, `Solar Gold`, `Ice Matrix`, `Desi Sunset`).
 - **`Twin` Drawer**: Clickable 3D POI pins & SVG concourse map, **recommended entry gate**, **Food & Merch DEMO cart**, **Parking booking + 3D approach route**, **Accessible bays + step-free route**, and **5-phase Matchday Simulator** (`Arrival → Exit`).
 
+### Final Upgrade Pass (God Mode, Drone, Entrance & Skin Lab)
+- **`God` Pill (Unified Control Deck)**: Switch Sport/Mode, apply 6 **Stadium Mood Engine** presets (`Match Tension`, `Goal Explosion`, `Rainy Derby`, `Festival Finale`, `Sunrise Chill`, `Death Over`), toggle **Roof X-Ray**, **Lights** (`Day`/`Sun`/`Night`/`India Pride`/`Festival`), **Screen Pulse**, **Fireworks**, **Weather**, **Crowd Roar** slider, **Team Entrance Walkout**, **Drone Mode**, **Camera Director**, and **Teleport Seat**.
+- **Drone Mode** (`src/three/DroneAndEntranceFX.tsx`, lazy `4.80 kB`): `Free Fly` (`WASD`/Arrows + `Q`/`E` + `Shift`), `Orbit`, or smooth GSAP `Land Seat` dive into 360° POV (`OrbitControls` yield cleanly).
+- **Team Entrance Walkout** (Football): Pulsing LED walkout carpet, 8 flanking neon pylons, and 2 emerging 11-player instanced squad lines (`0` draw calls when off; sound OFF by default).
+- **Ticket Skin Lab & Main Character Poster**: 5 animated ticket borders (`Holo`, `Gold`, `Cyber`, `Sunset`, `Pitch`), live custom Fan Avatar badge, and `1080×1920` PNG **Main Character Poster** download.
+- **Labs → Fan Wall & AR Portal Check**: Local `localStorage` preset-reaction Fan Wall (**no file uploads, no backend**) plus real `navigator.xr.isSessionSupported('immersive-ar')` detection with simulated corridor fallback.
+- **Seat Battle Upgrade**: Side-by-side comparison now shows winner banner, reasons (`closer`, `angle`, `elevation`, `saves ₹X`), and `Δ Price`.
+- **Voice Commands & Time Machine**: Optional Web Speech API voice commands (`rain`, `night`, `fireworks`, `x-ray`, `drone`, `god mode`, `entrance`) and `2020 / 2026 / 2035` era lighting shifts.
+
 ### Experimental Labs (Batch 7)
-- **`Labs` Modal**: **WebXR VR** (`navigator.xr` check + stereo fallback preview), **AR-style corridor navigation preview** (optional camera toggle with graceful fallback), and **Virtual Fan Lounge** (local simulated bot avatars & emotes).
+- **`Labs` Modal**: **WebXR VR** (`navigator.xr` check + stereo fallback preview), **AR-style corridor navigation preview** (WebXR `immersive-ar` check + optional camera toggle with graceful fallback), **Virtual Fan Lounge** (local simulated bot avatars & emotes), and **Fan Wall** (local preset reactions only).
 
 ### Deep Links
 - `?quality=low` or `?quality=high` — override initial quality preset
@@ -104,4 +113,19 @@ Measured against the production build (`vite preview`) over steady-state `10s av
 - **No blockchain / no NFTs**: collectible editions & rarity badges are stored locally in browser `localStorage` only.
 - **Fixed-seed mock inventory**: seat availability (`SEAT_SEED = 20261222`) is deterministic so `?squad=...` share links match across devices.
 - **Estimated sightline & vibe metrics**: `Test Shot` distance/angle/sun-glare values and `Vibe Meter` zone scores are approximate estimates derived from 3D geometry and lighting presets.
-- **Fictional branding**: `SEATDROP`, `PULSE ARENA`, `VORTEX FC`, and `NEON UNITED` are fictional.
+- **Fictional branding**: `SEATDROP`, `PULSE ARENA`, `VORTEX FC`, and `NEON UNITED` are fictional. Indian venues are labeled **"inspired by, not official"** with zero `CSK`/`MI`/`RCB`/`KKR` branding.
+
+---
+
+## Deploying to Vercel (Manual Sign-In Steps)
+Vercel settings for this Vite app (root directory: `seatdrop`):
+- **Framework Preset**: `Vite`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+
+Deploy from the `vercel.com` dashboard by importing `https://github.com/rnithish18/seatdrop-3d-stadium`, or via CLI:
+```bash
+cd seatdrop
+npx vercel login
+npx vercel --prod
+```

@@ -80,6 +80,7 @@ export function ShowVenueScene() {
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
+  const droneMode = useSeatDropStore((s) => s.droneMode);
 
   const venue = getVenueById(activeVenueId);
   const themeMeta = SHOW_THEME_META[showTheme];
@@ -468,6 +469,7 @@ export function ShowVenueScene() {
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        enabled={droneMode === 'off'}
         enableDamping
         dampingFactor={0.075}
         minDistance={5}

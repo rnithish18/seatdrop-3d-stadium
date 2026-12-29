@@ -45,7 +45,10 @@ export type ShowCamPreset =
 export type SmartTab = 'rec' | 'search' | 'heatmap' | 'chat' | 'profile';
 export type FunTab = 'fx' | 'passport' | 'lineup' | 'director' | 'theme';
 export type MatchdayTab = 'twin' | 'food' | 'merch' | 'parking' | 'access' | 'sim';
-export type LabsTab = 'vr' | 'ar' | 'lounge';
+export type LabsTab = 'vr' | 'ar' | 'lounge' | 'wall';
+export type DroneMode = 'off' | 'free' | 'orbit' | 'land';
+export type TicketSkin = 'holo' | 'gold' | 'cyber' | 'sunset' | 'emerald';
+export type StadiumMoodId = 'tension' | 'explosion' | 'rainy-derby' | 'festival' | 'sunrise' | 'death-over';
 export const VIP_UPGRADE_DELTA_INR = 5500;
 export const HOLD_DURATION_MS = 5 * 60 * 1000;
 
@@ -190,9 +193,17 @@ interface SeatDropState {
   matchdayPhase: MatchdayPhase;
   demoCart: Record<string, number>;
 
-  // Batch 7: Experimental Labs (WebXR VR, AR Nav, Fan Lounge)
+  // Batch 7: Experimental Labs (WebXR VR, AR Nav, Fan Lounge, Fan Wall)
   labsModalOpen: boolean;
   labsTab: LabsTab;
+
+  // Upgrade Pass: Drone, God Mode, Team Entrance, Ticket Skin, Mood Engine
+  droneMode: DroneMode;
+  godModeOpen: boolean;
+  teamEntranceActive: boolean;
+  teamEntranceSeq: number;
+  ticketSkin: TicketSkin;
+  activeMood: StadiumMoodId | null;
 
   // Actions
   setQualityMode: (mode: QualityMode, manual?: boolean) => void;
@@ -333,6 +344,15 @@ interface SeatDropState {
   // Batch 7 actions
   setLabsModalOpen: (v: boolean) => void;
   setLabsTab: (t: LabsTab) => void;
+
+  // Upgrade Pass actions
+  setDroneMode: (m: DroneMode) => void;
+  setGodModeOpen: (v: boolean) => void;
+  toggleGodMode: () => void;
+  toggleTeamEntrance: () => void;
+  setTicketSkin: (s: TicketSkin) => void;
+  setCrowdEnergy: (n: number) => void;
+  applyStadiumMood: (mood: StadiumMoodId) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -506,6 +526,13 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   labsModalOpen: false,
   labsTab: 'vr',
 
+  droneMode: 'off',
+  godModeOpen: false,
+  teamEntranceActive: false,
+  teamEntranceSeq: 0,
+  ticketSkin: 'holo',
+  activeMood: null,
+
   setQualityMode: (mode, manual = true) =>
     set({
       qualityMode: mode,
@@ -564,6 +591,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   goToBowl: () =>
     set((s) => ({
       drillLevel: 'bowl',
+      droneMode: 'off',
       activeStand: null,
       activeSectionKey: null,
       activeRow: null,
@@ -746,6 +774,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       smartDrawerOpen: false,
       funDrawerOpen: false,
       matchdayDrawerOpen: false,
+      godModeOpen: false,
       minimapOpen: s.activeDrawer === d ? s.minimapOpen : window.innerWidth >= 768 ? s.minimapOpen : false,
     })),
   setVibeTint: (vibeTint) =>
@@ -867,6 +896,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     set((s) => ({
       tourActive: true,
       tourStopIndex: 0,
+      droneMode: 'off',
       activeDrawer: 'none',
       ticketModalOpen: false,
       vipCompareOpen: false,
@@ -901,6 +931,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       funProgress: nextProgress,
       directorActive: false,
       spaceDiveActive: false,
+      droneMode: 'off',
       drillLevel: 'bowl',
       activeStand: null,
       activeSectionKey: null,
@@ -971,6 +1002,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     const rec = getSeatRecord(globalIndex);
     set((s) => ({
       drillLevel: 'pov',
+      droneMode: 'off',
       activeStand: rec.stand,
       activeSectionKey: rec.sectionKey,
       activeRow: rec.row,
@@ -981,6 +1013,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       smartDrawerOpen: false,
       funDrawerOpen: false,
       matchdayDrawerOpen: false,
+      godModeOpen: false,
       inspectOverride: null,
       camSeq: s.camSeq + 1,
     }));
@@ -1000,6 +1033,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeDrawer: 'none',
       funDrawerOpen: false,
       matchdayDrawerOpen: false,
+      godModeOpen: false,
     })),
   setSmartTab: (smartTab) => set({ smartTab }),
   setHeatmapMode: (heatmapMode) => set({ heatmapMode, vibeTint: heatmapMode ? null : get().vibeTint }),
@@ -1043,6 +1077,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeDrawer: 'none',
       smartDrawerOpen: false,
       matchdayDrawerOpen: false,
+      godModeOpen: false,
     })),
   setFunTab: (funTab) => set({ funTab }),
   setWeatherPreset: (weatherPreset) => {
@@ -1090,6 +1125,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       spaceDiveSeq: s.spaceDiveSeq + 1,
       directorActive: false,
       tourActive: false,
+      droneMode: 'off',
       funDrawerOpen: false,
     }));
     get().unlockBadge('space', 50);
@@ -1097,7 +1133,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   stopSpaceDive: () => set({ spaceDiveActive: false }),
   toggleDirector: () => {
     const next = !get().directorActive;
-    set({ directorActive: next, tourActive: false, spaceDiveActive: false });
+    set({ directorActive: next, tourActive: false, spaceDiveActive: false, droneMode: 'off' });
     if (next) get().unlockBadge('director', 40);
   },
   setDirectorShotLabel: (directorShotLabel) => set({ directorShotLabel }),
@@ -1145,6 +1181,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
         activeDrawer: 'none',
         smartDrawerOpen: false,
         funDrawerOpen: false,
+        godModeOpen: false,
       };
     }),
   setMatchdayTab: (matchdayTab) => set({ matchdayTab }),
@@ -1172,4 +1209,53 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
 
   setLabsModalOpen: (labsModalOpen) => set({ labsModalOpen }),
   setLabsTab: (labsTab) => set({ labsTab }),
+
+  setDroneMode: (droneMode) =>
+    set((s) => ({
+      droneMode,
+      tourActive: droneMode !== 'off' ? false : s.tourActive,
+      directorActive: droneMode !== 'off' ? false : s.directorActive,
+    })),
+  setGodModeOpen: (godModeOpen) => set({ godModeOpen }),
+  toggleGodMode: () =>
+    set((s) => ({
+      godModeOpen: !s.godModeOpen,
+      activeDrawer: 'none',
+      smartDrawerOpen: false,
+      funDrawerOpen: false,
+      matchdayDrawerOpen: false,
+    })),
+  toggleTeamEntrance: () =>
+    set((s) => {
+      const next = !s.teamEntranceActive;
+      return {
+        teamEntranceActive: next,
+        teamEntranceSeq: next ? s.teamEntranceSeq + 1 : s.teamEntranceSeq,
+        crowdEnergy: next ? Math.min(100, s.crowdEnergy + 18) : s.crowdEnergy,
+      };
+    }),
+  setTicketSkin: (ticketSkin) => set({ ticketSkin }),
+  setCrowdEnergy: (n) => set({ crowdEnergy: Math.max(0, Math.min(100, Math.round(n))) }),
+  applyStadiumMood: (mood) => {
+    set((s) => {
+      if (mood === 'tension') {
+        return { activeMood: mood, timeOfDay: 'night', weatherPreset: 'clear', fireworksActive: false, goalMode: false, derbyMode: false, indiaPrideActive: false, festivalFusionActive: false, crowdEnergy: 78, teamEntranceActive: false };
+      }
+      if (mood === 'explosion') {
+        return { activeMood: mood, timeOfDay: 'night', weatherPreset: 'clear', fireworksActive: true, goalMode: true, crowdEnergy: 100, festivalFusionActive: false, goalTriggerSeq: s.goalTriggerSeq + 1 };
+      }
+      if (mood === 'rainy-derby') {
+        return { activeMood: mood, timeOfDay: 'night', weatherPreset: 'rain', derbyMode: true, fireworksActive: false, goalMode: false, crowdEnergy: 88, teamEntranceActive: false };
+      }
+      if (mood === 'festival') {
+        return { activeMood: mood, timeOfDay: 'night', weatherPreset: 'clear', fireworksActive: true, festivalFusionActive: true, indiaPrideActive: false, crowdEnergy: 96, goalMode: false };
+      }
+      if (mood === 'sunrise') {
+        return { activeMood: mood, timeOfDay: 'golden', weatherPreset: 'mist', fireworksActive: false, goalMode: false, derbyMode: false, festivalFusionActive: false, indiaPrideActive: false, crowdEnergy: 38, teamEntranceActive: false };
+      }
+      // death-over
+      return { activeMood: mood, timeOfDay: 'night', weatherPreset: 'haze', fireworksActive: true, crowdEnergy: 94, goalMode: false, indiaPrideActive: true };
+    });
+    get().unlockBadge('explorer', 20);
+  },
 }));

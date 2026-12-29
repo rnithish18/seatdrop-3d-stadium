@@ -211,4 +211,36 @@ Status legend:
 | Stadium X-Ray | Partial | Translucent wireframe roof & outer shell revealing all 3 tiers & VIP ring |
 | Teleport to Your Seat | Partial | Instant zero-motion warp into 360° Seat POV (`FloatingSeatPanel`) |
 | Dream Stadium Generator | Simulated | Local custom arena name + live palette preview in `FunDrawer` (`Theme`) |
-| Matchday Time Machine | Simulated | Era selector (`2020 Retro` / `2026 Now` / `2035 Future`) + 5-phase timeline |
+| Matchday Time Machine | Simulated | Era selector (`2020 Retro` / `2026 Now` / `2035 Future`) wired to live visual state shifts + 5-phase timeline |
+
+---
+
+## Final Upgrade Pass (`Partial` / `Simulated` — built & compiled, full browser re-check blocked by webview timeouts)
+> Production build verified clean (`tsc -b && vite build`, `0` errors). All 7 new modules lazy-loaded where heavy. Per strict verification rules, items below stay `Partial` / `Simulated` until verified end-to-end on desktop & mobile.
+
+### 7 Added Features
+| Feature | Status | Notes |
+| --- | --- | --- |
+| 1. Drone Mode (`Free Fly`, `Orbit`, `Land Seat`) | Partial | Lazy `DroneAndEntranceFX.tsx` (`4.80 kB`). `WASD`/Arrows + `Q`/`E` + `Shift`, `OrbitControls` disabled while active (`CameraRig`, `CricketVenueScene`, `ShowVenueScene`), GSAP landing dive → `teleportToSeat()` |
+| 2. God Mode (Unified Control Deck) | Partial | Lazy `GodModePanel.tsx` (`7.91 kB`, amber `God` pill). Controls sport/mode, Mood Engine, Roof X-Ray, lights, India Pride, Festival, Screen Pulse, Fireworks, Weather, Crowd Roar slider, Team Entrance, Drone Mode, Camera Director, Teleport Seat. Mutually exclusive w/ other drawers |
+| 3. Team Entrance Walkout | Partial | Football-only inside `DroneAndEntranceFX.tsx` (`0` draw calls when off): pulsing LED carpet, 8 flanking neon pylons, 2 emerging 11-player instanced squad lines, optional Web Audio roar (sound OFF by default) |
+| 4. Ticket Skin Lab | Partial | `HolographicTicket.tsx` + `CheckoutModal.tsx`: 5 skins (`Holo`, `Gold`, `Cyber`, `Sunset`, `Pitch`) + embedded custom Fan Avatar badge |
+| 5. Main Character Moment Poster | Partial | `CheckoutModal.tsx` + `storyCard.ts`: `1080×1920` PNG poster export with avatar badge, active stadium, seat & DEMO QR |
+| 6. Fan Wall (local demo, no uploads) | Simulated | `LabsModal.tsx` `Fan Wall` tab (`localStorage` key `seatdrop_fan_wall_v1`, preset reactions only, zero file uploads, zero backend) |
+| 7. Stadium Mood Engine | Simulated | 6 auto presets (`Match Tension`, `Goal Explosion`, `Rainy Derby`, `Festival Finale`, `Sunrise Chill`, `Death Over`) coordinating lighting, weather, pyro, crowd energy & bowl modes |
+
+### Targeted Upgrades
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Seat Battle (`SeatCompareModal.tsx`) | Partial | Added explicit winner banner, multi-factor reasons (`closer`, `angle`, `elevation`, `saves ₹X`) & `Δ Price` readout |
+| AR Portal (`LabsModal.tsx`) | Partial | Added real `navigator.xr.isSessionSupported('immersive-ar')` check with graceful corridor preview fallback |
+| Voice Commands (`SmartDrawer.tsx`) | Partial | Extended optional Web Speech API handler for `rain`, `night`, `firework`/`pyro`, `x-ray`, `drone`, `god mode`, `entrance`/`walkout` |
+| SeatDrop AI Bestie (`smart.ts`) | Simulated | Added rule-based intents for `drone`, `god mode`, `mood`, `entrance`, `fan wall`, `skin`, and updated `gate/parking/food` reply to reference `Twin` |
+| Cricket Six-Curve Apex Marker | Partial | Added lime apex height marker ring (`~48m est.`) inside `CricketVenueScene.tsx` during `sixHitActive` |
+| Squad Landing Notice (`SquadPanel.tsx`) | Partial | Shows `✓ Squad Landing • Exact shared seats hydrated` banner when landing via `?squad=` share URL |
+| TopBar & Hygiene | Partial | Updated badge to `FINAL • DEMO` (verified visually in `final_step_16.png` at `1280×719`, `?quality=low`, zero visual overlap) |
+
+### Verification Status Note (Upgrade Build)
+- **Visual host-verified screenshot (`final_step_16.png`)**: `PULSE ARENA` loaded cleanly at `http://localhost:4173/?quality=low` with `FINAL • DEMO` badge, `GOD` pill, `LOW` quality, stand selector, `MATCH CAMS • VAR • DERBY` dock, and seamless `T1/T2/T3` mini-map.
+- **Prior pre-restart pass (`68ca43b0`, no host screenshot available)**: observed `59.7 FPS` `10s avg ✓` (`105` draw calls, `410,722` tris, `60,304` seats, `0` console errors), Gate 1 `E-T1-E03-R10-S05` POV (`59.8 FPS`), and `Gold`/`Cyber` Skin Lab border shifts before tool schema changed on restart.
+- **Blocked items (NOT marked Done)**: Full re-verification of **Mode Switching**, **Squad Share Links round-trip**, **both PNG downloads (`Story` & `Main Character Poster`)**, **God Mode / Drone / Team Entrance / Fan Wall / AR Portal**, and **Mobile `390×844`** hit `SCRIPT_ERROR: script timed out after 30000ms` inside the embedded webview (`2` concurrent WebGL tabs on Intel UHD Graphics). Because all 4 deploy gates were not fully verified on the upgraded build, **Vercel deployment was held** per release gate rules.

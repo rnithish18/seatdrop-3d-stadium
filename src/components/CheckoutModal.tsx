@@ -35,6 +35,11 @@ export function CheckoutModal() {
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
   const showTheme = useSeatDropStore((s) => s.showTheme);
   const demandPricingEnabled = useSeatDropStore((s) => s.demandPricingEnabled);
+  const ticketSkin = useSeatDropStore((s) => s.ticketSkin);
+  const setTicketSkin = useSeatDropStore((s) => s.setTicketSkin);
+  const fanName = useSeatDropStore((s) => s.fanProfile.name);
+  const avatarJersey = useSeatDropStore((s) => s.funProgress.avatar.jersey);
+  const avatarAccent = useSeatDropStore((s) => s.funProgress.avatar.accent);
 
   const [savedList, setSavedList] = useState<CollectibleStub[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -84,13 +89,32 @@ export function CheckoutModal() {
 
   if (!ticketModalOpen) return null;
 
-  const handleDownloadStory = async () => {
+  const handleDownloadStory = async (mainCharacter = false) => {
     setBusyCard(true);
-    setStatusMsg('Rendering 1080×1920 story card...');
+    setStatusMsg(mainCharacter ? 'Rendering Main Character Poster (1080×1920)...' : 'Rendering 1080×1920 story card...');
     try {
-      const dataUrl = await generateStoryCardDataUrl(activeStub);
-      triggerPngDownload(dataUrl, `seatdrop-demo-${activeStub.seatId}.png`);
-      setStatusMsg('Story card PNG downloaded (1080×1920)!');
+      const dataUrl = await generateStoryCardDataUrl(
+        mainCharacter
+          ? {
+              ...activeStub,
+              subtitle: `MAIN CHARACTER MOMENT • ${fanName.toUpperCase()}`,
+              footerNote: `Avatar ${fanName} • Skin ${ticketSkin.toUpperCase()} • DEMO QR`,
+            }
+          : activeStub,
+        { jersey: avatarJersey, accent: avatarAccent, name: fanName },
+      );
+      triggerPngDownload(
+        dataUrl,
+        mainCharacter
+          ? `seatdrop-main-character-${activeStub.seatId}.png`
+          : `seatdrop-demo-${activeStub.seatId}.png`,
+      );
+      setStatusMsg(
+        mainCharacter
+          ? 'Main Character Poster PNG downloaded (1080×1920)!'
+          : 'Story card PNG downloaded (1080×1920)!',
+      );
+      if (mainCharacter) useSeatDropStore.getState().unlockBadge('explorer', 30);
     } catch {
       setStatusMsg('Could not generate story card.');
     } finally {
@@ -183,6 +207,34 @@ export function CheckoutModal() {
           <div className="flex flex-col gap-3">
             <HolographicTicket stub={activeStub} />
 
+            {/* Ticket Skin Lab (animated border skins + live avatar tint) */}
+            <div className="flex items-center justify-between gap-1.5 bg-white/5 rounded-xl px-2.5 py-1.5">
+              <span className="text-[9px] font-mono uppercase text-muted shrink-0">Skin Lab</span>
+              <div className="flex items-center gap-1 flex-wrap justify-end">
+                {(
+                  [
+                    ['holo', '#C6FF00', 'Holo'],
+                    ['gold', '#FACC15', 'Gold'],
+                    ['cyber', '#22D3EE', 'Cyber'],
+                    ['sunset', '#FF2E93', 'Sunset'],
+                    ['emerald', '#10B981', 'Pitch'],
+                  ] as const
+                ).map(([id, col, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTicketSkin(id)}
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase cursor-pointer transition ${
+                      ticketSkin === id ? 'text-void scale-105' : 'bg-white/10 text-ink/80'
+                    }`}
+                    style={ticketSkin === id ? { backgroundColor: col } : undefined}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {statusMsg && (
               <div className="text-center text-[11px] font-mono text-lime">{statusMsg}</div>
             )}
@@ -191,7 +243,7 @@ export function CheckoutModal() {
               <button
                 type="button"
                 disabled={busyCard}
-                onClick={handleDownloadStory}
+                onClick={() => void handleDownloadStory(false)}
                 className="rounded-xl bg-lime hover:brightness-110 text-void font-mono text-[11px] font-bold uppercase tracking-wider py-2.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
@@ -200,13 +252,23 @@ export function CheckoutModal() {
 
               <button
                 type="button"
-                onClick={handleSaveCollectible}
-                className="rounded-xl bg-violet hover:brightness-110 text-ink font-mono text-[11px] font-bold uppercase tracking-wider py-2.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer transition"
+                disabled={busyCard}
+                onClick={() => void handleDownloadStory(true)}
+                className="rounded-xl bg-pink hover:brightness-110 text-ink font-mono text-[11px] font-bold uppercase tracking-wider py-2.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-50"
               >
                 <Award className="w-4 h-4" />
-                <span>Save Collectible</span>
+                <span>Main Character Poster</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={handleSaveCollectible}
+              className="w-full rounded-xl bg-violet hover:brightness-110 text-ink font-mono text-[11px] font-bold uppercase tracking-wider py-2 px-3 flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Award className="w-4 h-4" />
+              <span>Save Collectible</span>
+            </button>
 
             {activeMode === 'football' && !isVipUpgraded && (
               <button

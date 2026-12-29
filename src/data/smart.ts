@@ -425,7 +425,22 @@ export function answerAssistantQuery(
   }
   if (q.includes('gate') || q.includes('parking') || q.includes('food')) {
     return {
-      text: 'Interactive gates, food ordering, parking routes, and accessible step-free maps are queued in Batch 6 (Digital Twin). For now, North/South gates open 2 hours prior in our fictional schedule.',
+      text: 'Tap the Twin pill in the top bar for our clickable Digital Twin: Gates, Street Food Map, Merch, Parking P1–P4 routes, Accessible step-free bays, and the 5-phase Matchday Simulator!',
+    };
+  }
+  if (q.includes('drone') || q.includes('fly')) {
+    return {
+      text: 'Open God Mode (amber God pill) to launch Drone Mode: Free Fly (WASD/Arrows + Q/E), Orbit, or Land directly at your selected seat!',
+    };
+  }
+  if (q.includes('god mode') || q.includes('mood') || q.includes('entrance') || q.includes('walkout')) {
+    return {
+      text: 'Tap the amber God pill in the top bar for God Mode: 6 Stadium Mood presets, Roof X-Ray, lights, weather, fireworks, Crowd Roar slider, Team Entrance walkout, Drone Mode & Teleport Seat!',
+    };
+  }
+  if (q.includes('skin') || q.includes('poster') || q.includes('fan wall')) {
+    return {
+      text: 'Drop any ticket to try the animated Skin Lab (Holo/Gold/Cyber/Sunset/Pitch) and download a 1080×1920 Main Character Poster. Open Labs → Fan Wall for local preset reactions!',
     };
   }
   if (q.includes('view') || q.includes('score')) {

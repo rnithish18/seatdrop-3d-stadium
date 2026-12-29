@@ -52,6 +52,36 @@ export function LabsModal() {
     { who: 'KavyaWaves (bot)', text: 'Drop your favourite stand 👇', col: '#FF2E93' },
   ]);
 
+  // Real WebXR AR support check
+  const [arSupported, setArSupported] = useState(false);
+
+  // Local Demo Fan Wall (preset reactions only — zero uploads, zero backend)
+  const [wallPosts, setWallPosts] = useState<Array<{ id: string; who: string; reaction: string; col: string }>>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem('seatdrop_fan_wall_v1');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return [
+      { id: 'w1', who: 'AaravX', reaction: '🔥 Fire View from Club T2!', col: '#C6FF00' },
+      { id: 'w2', who: 'MeeraSixes', reaction: '🏆 Ready for the Six Hunter arc!', col: '#22D3EE' },
+      { id: 'w3', who: 'KavyaWaves', reaction: '📸 Frame It — roof glow goes hard', col: '#FF2E93' },
+    ];
+  });
+
+  const postReaction = (reaction: string) => {
+    const next = [{ id: `w-${Date.now()}`, who: `${fanName} (You)`, reaction, col: avatar.accent }, ...wallPosts].slice(0, 10);
+    setWallPosts(next);
+    try {
+      window.localStorage.setItem('seatdrop_fan_wall_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    useSeatDropStore.getState().unlockBadge('explorer', 15);
+  };
+
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -69,6 +99,14 @@ export function LabsModal() {
       })
       .catch(() => {
         if (alive) setXrStatus('unsupported');
+      });
+    nav.xr
+      .isSessionSupported('immersive-ar')
+      .then((ok) => {
+        if (alive) setArSupported(Boolean(ok));
+      })
+      .catch(() => {
+        if (alive) setArSupported(false);
       });
     return () => {
       alive = false;
@@ -150,8 +188,9 @@ export function LabsModal() {
 
   const tabs: Array<{ id: LabsTab; label: string; Icon: typeof Glasses }> = [
     { id: 'vr', label: 'WebXR VR', Icon: Glasses },
-    { id: 'ar', label: 'AR Nav', Icon: Navigation },
+    { id: 'ar', label: 'AR Portal', Icon: Navigation },
     { id: 'lounge', label: 'Fan Lounge', Icon: Users },
+    { id: 'wall', label: 'Fan Wall', Icon: Sparkles },
   ];
 
   return (
@@ -187,7 +226,7 @@ export function LabsModal() {
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-3 gap-1 bg-white/5 rounded-xl p-1 mb-3">
+        <div className="grid grid-cols-4 gap-1 bg-white/5 rounded-xl p-1 mb-3">
           {tabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -335,7 +374,47 @@ export function LabsModal() {
             </div>
             {arError && <div className="text-[9px] text-amber-200">{arError}</div>}
             <div className="text-[9px] text-muted">
-              Simulated corridor navigation — no real GPS indoor positioning or VPS backend is connected.
+              {arSupported
+                ? 'WebXR AR supported on this device — camera preview ready.'
+                : 'WebXR AR not detected — showing simulated corridor fallback preview (no real GPS/VPS backend).'}
+            </div>
+          </div>
+        )}
+
+        {/* Local Demo Fan Wall (Preset reactions only, NO uploads) */}
+        {tab === 'wall' && (
+          <div className="flex flex-col gap-2.5 font-mono text-[10px]">
+            <div className="text-[9px] text-amber-200 bg-amber-300/10 border border-amber-300/20 rounded-lg px-2.5 py-1">
+              LOCAL DEMO FAN WALL • Preset reactions only — zero file uploads, zero backend
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {[
+                '🔥 Fire View',
+                '👏 Chant Loud',
+                '📸 Frame It',
+                '⚡ Drop Ready',
+                '🏆 Six / Goal Hype',
+              ].map((rx) => (
+                <button
+                  key={rx}
+                  type="button"
+                  onClick={() => postReaction(rx)}
+                  className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-lime hover:text-void text-[9px] font-bold cursor-pointer transition"
+                >
+                  {rx}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto chip-scroll">
+              {wallPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 flex items-center justify-between gap-2"
+                >
+                  <span className="font-bold shrink-0" style={{ color: post.col }}>{post.who}</span>
+                  <span className="text-ink/90 text-right truncate">{post.reaction}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}

@@ -3,6 +3,15 @@ import QRCode from 'qrcode';
 import { MATCH } from '../config/match';
 import { buildDemoQrPayload, type CollectibleStub } from '../data/collectibles';
 import { formatInr } from '../data/seats';
+import { useSeatDropStore, type TicketSkin } from '../store/useSeatDropStore';
+
+const SKIN_GRADIENTS: Record<TicketSkin, string> = {
+  holo: 'linear-gradient(135deg, #C6FF00, #8B5CF6, #FF2E93, #22D3EE)',
+  gold: 'linear-gradient(135deg, #FDE047, #F59E0B, #FEF08A, #B45309)',
+  cyber: 'linear-gradient(135deg, #22D3EE, #06B6D4, #3B82F6, #A855F7)',
+  sunset: 'linear-gradient(135deg, #F43F5E, #FB923C, #FACC15, #C026D3)',
+  emerald: 'linear-gradient(135deg, #10B981, #C6FF00, #059669, #22D3EE)',
+};
 
 interface HolographicTicketProps {
   stub: CollectibleStub;
@@ -11,6 +20,9 @@ interface HolographicTicketProps {
 export function HolographicTicket({ stub }: HolographicTicketProps) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const [qrUrl, setQrUrl] = useState<string>('');
+  const ticketSkin = useSeatDropStore((s) => s.ticketSkin);
+  const avatar = useSeatDropStore((s) => s.funProgress.avatar);
+  const fanName = useSeatDropStore((s) => s.fanProfile.name);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +82,7 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           background: stub.isVip
             ? 'linear-gradient(135deg, #F5B942, #FF2E93, #8B5CF6, #C6FF00)'
-            : 'linear-gradient(135deg, #C6FF00, #8B5CF6, #FF2E93, #22D3EE)',
+            : SKIN_GRADIENTS[ticketSkin] ?? SKIN_GRADIENTS.holo,
         }}
       >
         <div className="relative overflow-hidden rounded-[22px] bg-[#0B0917] p-4 flex flex-col gap-3">
@@ -95,26 +107,38 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
             </span>
           </div>
 
-          {/* Match / Event header */}
-          <div className="relative z-10">
-            <div className="font-display-tight text-3xl text-ink leading-none">
-              {MATCH.brand}
+          {/* Match / Event header + Live Fan Avatar */}
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-display-tight text-3xl text-ink leading-none">
+                {MATCH.brand}
+              </div>
+              {stub.eventTitle ? (
+                <div className="text-[10px] font-mono text-cyan mt-0.5 truncate">
+                  {stub.eventTitle}
+                  {stub.venueName ? <span className="text-muted"> • {stub.venueName}</span> : null}
+                </div>
+              ) : (
+                <div className="text-[10px] font-mono text-muted mt-0.5">
+                  <span className="text-violet-bright">{MATCH.home.name}</span>
+                  <span className="mx-1 text-pink">VS</span>
+                  <span className="text-cyan">{MATCH.away.name}</span>
+                </div>
+              )}
+              {stub.subtitle && (
+                <div className="text-[8px] font-mono text-amber-200/80 truncate">{stub.subtitle}</div>
+              )}
             </div>
-            {stub.eventTitle ? (
-              <div className="text-[10px] font-mono text-cyan mt-0.5 truncate">
-                {stub.eventTitle}
-                {stub.venueName ? <span className="text-muted"> • {stub.venueName}</span> : null}
+            <div className="flex flex-col items-center shrink-0">
+              <div
+                className="w-9 h-9 rounded-full border-2 flex items-center justify-center text-[9px] font-mono font-bold text-void shadow"
+                style={{ backgroundColor: avatar.jersey, borderColor: avatar.accent }}
+                title={`Avatar: ${fanName}`}
+              >
+                {fanName.slice(0, 2).toUpperCase()}
               </div>
-            ) : (
-              <div className="text-[10px] font-mono text-muted mt-0.5">
-                <span className="text-violet-bright">{MATCH.home.name}</span>
-                <span className="mx-1 text-pink">VS</span>
-                <span className="text-cyan">{MATCH.away.name}</span>
-              </div>
-            )}
-            {stub.subtitle && (
-              <div className="text-[8px] font-mono text-amber-200/80 truncate">{stub.subtitle}</div>
-            )}
+              <span className="text-[7px] font-mono text-muted truncate max-w-[44px]">{fanName}</span>
+            </div>
           </div>
 
           {/* Real Seat/VIP POV Snapshot */}

@@ -375,7 +375,22 @@ export function MatchdayDrawer() {
                 <button
                   key={era}
                   type="button"
-                  onClick={() => setEraMode(era)}
+                  onClick={() => {
+                    setEraMode(era);
+                    const st = useSeatDropStore.getState();
+                    if (era === '2020') {
+                      setTimeOfDay('day');
+                      st.setThemePreset('cyber');
+                      if (st.xrayMode) st.toggleXrayMode();
+                    } else if (era === '2026') {
+                      setTimeOfDay('night');
+                      st.setThemePreset('cyber');
+                    } else {
+                      setTimeOfDay('night');
+                      st.setThemePreset('ice');
+                      if (!st.xrayMode) st.toggleXrayMode();
+                    }
+                  }}
                   className={`py-1 rounded-lg text-[9px] font-bold uppercase cursor-pointer ${
                     eraMode === era ? 'bg-violet text-ink' : 'bg-white/5 text-muted'
                   }`}

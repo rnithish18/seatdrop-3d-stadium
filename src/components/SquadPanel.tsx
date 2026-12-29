@@ -27,6 +27,8 @@ export function SquadPanel() {
 
   const [copied, setCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const isSharedLanding =
+    typeof window !== 'undefined' && window.location.search.includes('squad=');
 
   if (activeDrawer !== 'squad') return null;
 
@@ -174,6 +176,11 @@ export function SquadPanel() {
 
       {statusMsg && (
         <div className="text-[10px] font-mono text-lime mb-2">{statusMsg}</div>
+      )}
+      {isSharedLanding && squadSeatIndices.length > 0 && !statusMsg && (
+        <div className="text-[9px] font-mono font-bold uppercase text-cyan bg-cyan/15 border border-cyan/35 rounded-lg px-2 py-1 mb-2">
+          ✓ Squad Landing • Exact shared seats hydrated
+        </div>
       )}
 
       {squadSeatIndices.length > 0 && firstRec && lastRec && (

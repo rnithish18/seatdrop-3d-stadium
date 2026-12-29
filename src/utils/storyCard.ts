@@ -28,7 +28,10 @@ function drawRoundedRect(
  * Generates and downloads a 1080x1920 vertical story card PNG with the real Seat/VIP POV snapshot,
  * collectible metadata (no blockchain), and a clearly marked DEMO QR code.
  */
-export async function generateStoryCardDataUrl(stub: CollectibleStub): Promise<string> {
+export async function generateStoryCardDataUrl(
+  stub: CollectibleStub,
+  avatar?: { jersey: string; accent: string; name: string },
+): Promise<string> {
   const W = 1080;
   const H = 1920;
   const canvas = document.createElement('canvas');
@@ -94,6 +97,22 @@ export async function generateStoryCardDataUrl(stub: CollectibleStub): Promise<s
   ctx.fillStyle = '#F6F4FF';
   ctx.font = '900 132px "Anton", Impact, sans-serif';
   ctx.fillText(MATCH.brand, 84, 265);
+
+  // Optional custom fan avatar badge on right (Main Character Poster)
+  if (avatar) {
+    ctx.beginPath();
+    ctx.arc(W - 160, 265, 68, 0, Math.PI * 2);
+    ctx.fillStyle = avatar.jersey;
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = avatar.accent;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#07060D';
+    ctx.font = '800 44px "JetBrains Mono", monospace';
+    ctx.fillText(avatar.name.slice(0, 2).toUpperCase(), W - 160, 268);
+    ctx.textAlign = 'left';
+  }
 
   ctx.fillStyle = '#A78BFA';
   ctx.font = '700 32px "JetBrains Mono", monospace';

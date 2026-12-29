@@ -172,6 +172,15 @@ export function SmartDrawer() {
       setVoiceNotice('Listening... try "south club under 4500"');
       rec.onresult = (e) => {
         const text = e.results?.[0]?.[0]?.transcript ?? '';
+        const low = text.toLowerCase();
+        const st = useSeatDropStore.getState();
+        if (low.includes('rain')) { st.setWeatherPreset('rain'); setVoiceNotice(`Command: "${text}" → Rain ON`); return; }
+        if (low.includes('night')) { st.setTimeOfDay('night'); setVoiceNotice(`Command: "${text}" → Night lighting`); return; }
+        if (low.includes('firework') || low.includes('pyro')) { st.toggleFireworks(); setVoiceNotice(`Command: "${text}" → Fireworks toggled`); return; }
+        if (low.includes('x-ray') || low.includes('xray')) { st.toggleXrayMode(); setVoiceNotice(`Command: "${text}" → X-Ray toggled`); return; }
+        if (low.includes('drone')) { st.setDroneMode('orbit'); setVoiceNotice(`Command: "${text}" → Drone Orbit`); return; }
+        if (low.includes('god mode')) { st.toggleGodMode(); setVoiceNotice(`Command: "${text}" → God Mode`); return; }
+        if (low.includes('entrance') || low.includes('walkout')) { st.toggleTeamEntrance(); setVoiceNotice(`Command: "${text}" → Team Entrance`); return; }
         setQuery(text);
         setVoiceNotice(`Heard: "${text}"`);
       };

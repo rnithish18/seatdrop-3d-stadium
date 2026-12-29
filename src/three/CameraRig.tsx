@@ -64,6 +64,7 @@ export function CameraRig() {
   const setTourStopIndex = useSeatDropStore((s) => s.setTourStopIndex);
   const stopTour = useSeatDropStore((s) => s.stopTour);
   const skipIntro = useSeatDropStore((s) => s.skipIntro);
+  const droneMode = useSeatDropStore((s) => s.droneMode);
 
   const ds = useMemo(() => getSeatDataset(), []);
   const tweenRef = useRef<gsap.core.Timeline | gsap.core.Tween | null>(null);
@@ -604,7 +605,7 @@ export function CameraRig() {
   }, [gl]);
 
   useFrame((_, delta) => {
-    if (drillLevel !== 'pov' || !povRef.current.active) return;
+    if (drillLevel !== 'pov' || !povRef.current.active || droneMode !== 'off') return;
     const dt = Math.min(delta, 0.05);
     const keys = keysHeldRef.current;
     const turnSpeed = 1.65;
@@ -638,7 +639,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      enabled={drillLevel !== 'pov'}
+      enabled={drillLevel !== 'pov' && droneMode === 'off'}
       enableDamping
       dampingFactor={0.075}
       minDistance={3}

@@ -30,6 +30,26 @@ export function SeatCompareModal() {
 
   const winner =
     scoreA.total === scoreB.total ? 'Tie' : scoreA.total > scoreB.total ? 'Seat A' : 'Seat B';
+  const winRec = winner === 'Seat B' ? recB : recA;
+  const winScore = winner === 'Seat B' ? scoreB : scoreA;
+  const loseScore = winner === 'Seat B' ? scoreA : scoreB;
+  const winPrice = winner === 'Seat B' ? priceB : priceA;
+  const losePrice = winner === 'Seat B' ? priceA : priceB;
+  const priceDiff = Math.abs(priceA.demoInr - priceB.demoInr);
+  const reasons: string[] = [];
+  if (winScore.distanceM < loseScore.distanceM) {
+    reasons.push(`${loseScore.distanceM - winScore.distanceM}m closer to pitch (est.)`);
+  }
+  if (winScore.angleDeg < loseScore.angleDeg) {
+    reasons.push(`Better centerline angle (${winScore.angleDeg}° vs ${loseScore.angleDeg}°)`);
+  }
+  if (winScore.elevation > loseScore.elevation) {
+    reasons.push(`Superior tier elevation score (${winScore.elevation} vs ${loseScore.elevation})`);
+  }
+  if (winPrice.demoInr < losePrice.demoInr) {
+    reasons.push(`Saves ${formatInr(losePrice.demoInr - winPrice.demoInr)} (DEMO)`);
+  }
+  if (reasons.length === 0) reasons.push(`Higher overall est. score (${winScore.total} vs ${loseScore.total})`);
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-void/72 backdrop-blur-sm">
@@ -44,7 +64,8 @@ export function SeatCompareModal() {
               <span className="sticker-badge bg-cyan text-void text-[8px]">EST.</span>
             </div>
             <p className="text-[10px] font-mono text-muted mt-0.5">
-              Higher view score (est.): <span className="text-lime font-bold">{winner}</span> • Simulated DEMO pricing
+              Seat Battle winner (est.): <span className="text-lime font-bold">{winner}</span> • Δ Price:{' '}
+              <span className="text-cyan font-bold">{formatInr(priceDiff)}</span> • Simulated DEMO pricing
             </p>
           </div>
           <button
@@ -55,6 +76,18 @@ export function SeatCompareModal() {
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* Winner reasoning box */}
+        <div className="mb-3 rounded-2xl bg-lime/10 border border-lime/35 px-3 py-2 font-mono text-[10px]">
+          <div className="text-lime font-bold uppercase mb-1">
+            {winner === 'Tie' ? 'Dead Heat!' : `${winner} Wins (${winRec.blockCode} • R${winRec.row} • S${winRec.number})`}
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-[9px] text-ink/90">
+            {reasons.map((r) => (
+              <li key={r}>✓ {r}</li>
+            ))}
+          </ul>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

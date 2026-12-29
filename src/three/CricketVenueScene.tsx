@@ -193,6 +193,7 @@ export function CricketVenueScene() {
   const chantWaveSeq = useSeatDropStore((s) => s.chantWaveSeq);
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
+  const droneMode = useSeatDropStore((s) => s.droneMode);
 
   const venue = getVenueById(activeVenueId);
   const preset = LIGHTING_PRESETS[timeOfDay];
@@ -312,6 +313,7 @@ export function CricketVenueScene() {
       ),
     [],
   );
+  const sixApexPos = useMemo(() => sixCurve.getPointAt(0.5), [sixCurve]);
   const sixTubeGeo = useMemo(
     () => new THREE.TubeGeometry(sixCurve, 44, 0.42, 6, false),
     [sixCurve],
@@ -689,6 +691,11 @@ export function CricketVenueScene() {
           <mesh geometry={sixTubeGeo}>
             <meshBasicMaterial color="#FF2E93" transparent opacity={0.88} />
           </mesh>
+          {/* Apex height marker ring (~48m est.) */}
+          <mesh position={[sixApexPos.x, sixApexPos.y, sixApexPos.z]} rotation={[Math.PI * 0.5, 0, 0]}>
+            <torusGeometry args={[2.6, 0.25, 6, 20]} />
+            <meshBasicMaterial color="#C6FF00" transparent opacity={0.85} />
+          </mesh>
           <mesh ref={ballRef}>
             <sphereGeometry args={[1.6, 12, 12]} />
             <meshStandardMaterial
@@ -708,6 +715,7 @@ export function CricketVenueScene() {
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        enabled={droneMode === 'off'}
         enableDamping
         dampingFactor={0.075}
         minDistance={6}

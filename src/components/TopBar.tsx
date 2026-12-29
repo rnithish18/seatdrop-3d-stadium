@@ -137,6 +137,8 @@ export function TopBar() {
   const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
   const toggleMatchdayDrawer = useSeatDropStore((s) => s.toggleMatchdayDrawer);
   const setLabsModalOpen = useSeatDropStore((s) => s.setLabsModalOpen);
+  const godModeOpen = useSeatDropStore((s) => s.godModeOpen);
+  const toggleGodMode = useSeatDropStore((s) => s.toggleGodMode);
   const dreamArenaName = useSeatDropStore((s) => s.dreamArenaName);
 
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
@@ -186,7 +188,7 @@ export function TopBar() {
                       ? '360° POV'
                       : drillLevel === 'vip'
                         ? 'VIP SUITE'
-                        : 'B7 • DEMO'}
+                        : 'FINAL • DEMO'}
               </span>
             </div>
             <div className="hidden sm:block text-[10px] font-mono text-muted tracking-wider mt-0.5 truncate max-w-[44vw]">
@@ -320,10 +322,24 @@ export function TopBar() {
               type="button"
               onClick={() => setLabsModalOpen(true)}
               className="glass-card rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition text-ink/90 hover:border-violet/60"
-              title="Experimental Labs: WebXR VR, AR-style Nav & Simulated Fan Lounge"
+              title="Experimental Labs: WebXR VR, AR Portal, Fan Lounge & Fan Wall"
             >
               <Glasses className="w-3 h-3 text-violet-bright" />
               <span className="hidden sm:inline">Labs</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleGodMode}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition border ${
+                godModeOpen
+                  ? 'bg-amber-300 text-void border-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.55)]'
+                  : 'glass-card text-amber-200 hover:border-amber-300/60'
+              }`}
+              title="God Mode — Unified Control Deck"
+            >
+              <Sparkles className={`w-3 h-3 ${godModeOpen ? 'text-void' : 'text-amber-300'}`} />
+              <span>God</span>
             </button>
 
             <button
