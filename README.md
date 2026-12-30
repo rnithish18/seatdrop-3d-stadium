@@ -1,5 +1,7 @@
 # SEATDROP — Pulse Arena 3D Seat Experience
 
+**Live Demo:** https://seatdrop-3d-stadium.vercel.app/ *(demo only — bookings, tickets, and payments are simulated)*
+
 A high-energy, night-match 3D stadium seat explorer built with **Vite, React 19, TypeScript, Three.js, React Three Fiber, Drei, Postprocessing, GSAP, Zustand, and Tailwind v4**.
 
 Fictional matchup: **VORTEX FC vs. NEON UNITED** at **PULSE ARENA** (`60,304` seats).
