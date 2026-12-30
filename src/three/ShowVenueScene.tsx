@@ -91,6 +91,7 @@ export function ShowVenueScene() {
   const standsRef = useRef<THREE.InstancedMesh>(null);
   const pitRef = useRef<THREE.InstancedMesh>(null);
   const laserGroupRef = useRef<THREE.Group>(null);
+  const haloMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
 
   const wallTex = useMemo(
@@ -194,7 +195,8 @@ export function ShowVenueScene() {
         } else if (lightShowRainbow) {
           cTmp.setHSL((s.ang / (Math.PI * 2) + t * 0.35 + 1) % 1, 0.95, 0.56);
         } else if (stageDropActive) {
-          const flash = Math.floor(t * 10) % 2 === 0 ? 1.55 : 0.7;
+          // Smooth <= 1.5 Hz pulse (accessibility safe: strictly under 3 flashes/sec)
+          const flash = reducedMotion ? 1.2 : 0.88 + 0.42 * Math.sin(t * Math.PI * 2.8);
           cTmp.copy(cB).multiplyScalar(flash);
         } else if (wristbandWave) {
           const w = 0.5 + 0.5 * Math.sin(s.ang * 3.5 - t * 3.6 + s.tier * 0.8);
@@ -221,6 +223,13 @@ export function ShowVenueScene() {
       }
       pitRef.current.instanceMatrix.needsUpdate = true;
       if (pitRef.current.instanceColor) pitRef.current.instanceColor.needsUpdate = true;
+    }
+
+    if (haloMatRef.current && !reducedMotion) {
+      // Gentle stadium breathing light (~5.5s cycle)
+      haloMatRef.current.emissiveIntensity = stageDropActive
+        ? 1.7 + 0.45 * Math.sin(t * Math.PI * 2.6)
+        : 1.45 + 0.22 * Math.sin(t * 1.15);
     }
 
     if (laserGroupRef.current) {
@@ -336,6 +345,7 @@ export function ShowVenueScene() {
       <mesh position={[0, 40, 0]} rotation={[Math.PI * 0.5, 0, 0]} scale={[1.15, 1, 1]}>
         <torusGeometry args={[90, 1.2, 8, 64]} />
         <meshStandardMaterial
+          ref={haloMatRef}
           color={themeMeta.primary}
           emissive={themeMeta.primary}
           emissiveIntensity={1.6}

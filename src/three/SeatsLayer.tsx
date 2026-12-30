@@ -14,6 +14,7 @@ import { getSectionVibe, scoreToHex } from '../data/vibes';
 import { computeSectionHeatmapHex } from '../data/smart';
 import { getVenueById } from '../data/venues';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { buildLowPolySeatGeometry, buildLowQualitySeatGeometry } from './geometryBuilders';
 
 const TIER_MAP = new Map(TIERS.map((t) => [t.id, t]));
@@ -78,7 +79,11 @@ function SeatMarkerBeacon() {
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
   const hoveredSeatIndex = useSeatDropStore((s) => s.hoveredSeatIndex);
+  const qualityMode = useSeatDropStore((s) => s.qualityMode);
+  const reducedMotion = useReducedMotion();
   const groupRef = useRef<THREE.Group>(null);
+  const pulseRingRef = useRef<THREE.Mesh>(null);
+  const pulseMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const ds = useMemo(() => getSeatDataset(), []);
 
   const targetIdx =
@@ -92,10 +97,17 @@ function SeatMarkerBeacon() {
     const g = groupRef.current;
     if (!g || targetIdx === null) return;
     const t = clock.elapsedTime;
-    g.position.y = ds.posY[targetIdx] + 1.0 + Math.sin(t * 4.5) * 0.12;
-    g.rotation.y = t * 1.8;
-    const s = 1 + Math.sin(t * 5.2) * 0.06;
+    g.position.y = ds.posY[targetIdx] + 1.0 + (reducedMotion ? 0 : Math.sin(t * 3.8) * 0.12);
+    g.rotation.y = reducedMotion ? 0 : t * 1.6;
+    const s = reducedMotion ? 1 : 1 + Math.sin(t * 4.2) * 0.06;
     g.scale.set(s, s, s);
+
+    if (pulseRingRef.current && pulseMatRef.current && selectedSeatIndex === targetIdx && !reducedMotion) {
+      const p = (t * 0.85) % 1;
+      const rs = 0.7 + p * 2.4;
+      pulseRingRef.current.scale.set(rs, rs, 1);
+      pulseMatRef.current.opacity = (1 - p) * (qualityMode === 'low' ? 0.45 : 0.72);
+    }
   });
 
   if (targetIdx === null) return null;
@@ -122,7 +134,79 @@ function SeatMarkerBeacon() {
           opacity={0.95}
         />
       </mesh>
+      {/* Expanding energy ring on selected seat (1 mesh, 0 draw calls when unselected) */}
+      {isSelected && !reducedMotion && (
+        <mesh ref={pulseRingRef} position={[0, -0.7, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <ringGeometry args={[0.42, 0.58, 24]} />
+          <meshBasicMaterial
+            ref={pulseMatRef}
+            color={color}
+            side={THREE.DoubleSide}
+            transparent
+            opacity={0.65}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
     </group>
+  );
+}
+
+/** Transient single-mesh light wave sweeping outward across the chosen stand (0 draw calls at rest). */
+function StandLightWave() {
+  const activeStand = useSeatDropStore((s) => s.activeStand);
+  const standWaveSeq = useSeatDropStore((s) => s.standWaveSeq);
+  const qualityMode = useSeatDropStore((s) => s.qualityMode);
+  const reducedMotion = useReducedMotion();
+  const ds = useMemo(() => getSeatDataset(), []);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const startRef = useRef<number | null>(null);
+  const activeRef = useRef(false);
+
+  useEffect(() => {
+    if (!activeStand || standWaveSeq === 0 || reducedMotion) {
+      activeRef.current = false;
+      return;
+    }
+    startRef.current = performance.now() / 1000;
+    activeRef.current = true;
+    if (meshRef.current) meshRef.current.visible = true;
+  }, [activeStand, standWaveSeq, reducedMotion]);
+
+  useFrame(() => {
+    if (!activeRef.current || !meshRef.current || !matRef.current || startRef.current === null) return;
+    const dur = qualityMode === 'low' ? 0.52 : 0.78;
+    const p = (performance.now() / 1000 - startRef.current) / dur;
+    if (p >= 1) {
+      activeRef.current = false;
+      meshRef.current.visible = false;
+      return;
+    }
+    const sc = 0.65 + p * 1.45;
+    meshRef.current.scale.set(sc, sc, 1);
+    matRef.current.opacity = (1 - p) * (qualityMode === 'low' ? 0.42 : 0.68);
+  });
+
+  if (!activeStand || reducedMotion) return null;
+  const sum = ds.standSummaries[activeStand];
+  return (
+    <mesh
+      ref={meshRef}
+      visible={false}
+      position={[sum.center[0], sum.center[1] + 1.5, sum.center[2]]}
+      rotation={[-Math.PI * 0.5, 0, 0]}
+    >
+      <ringGeometry args={[12, 17, 28]} />
+      <meshBasicMaterial
+        ref={matRef}
+        color="#C6FF00"
+        side={THREE.DoubleSide}
+        transparent
+        opacity={0.0}
+        depthWrite={false}
+      />
+    </mesh>
   );
 }
 
@@ -653,8 +737,9 @@ export function SeatsLayer() {
         <meshBasicMaterial colorWrite={false} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Glowing beacon over hovered / selected seat */}
+      {/* Glowing beacon over hovered / selected seat + transient stand light wave */}
       <SeatMarkerBeacon />
+      <StandLightWave />
     </group>
   );
 }

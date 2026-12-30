@@ -71,7 +71,7 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
 
   return (
     <div
-      className="relative mx-auto w-full max-w-[340px]"
+      className="relative mx-auto w-full max-w-[340px] sd-ticket-unfold"
       style={{ perspective: '1000px' }}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
@@ -91,6 +91,16 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
             className="pointer-events-none absolute inset-0 opacity-28 transition-opacity"
             style={{
               background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(198,255,0,0.75) 0%, rgba(255,46,147,0.45) 32%, rgba(139,92,246,0.4) 55%, rgba(34,211,238,0.2) 72%, transparent 90%)`,
+            }}
+          />
+
+          {/* Single scanline reveal sweep on mount (transform + opacity only, no blend mode) */}
+          <div
+            aria-hidden="true"
+            className="sd-ticket-scanline pointer-events-none absolute inset-x-0 top-0 h-16 z-20"
+            style={{
+              background:
+                'linear-gradient(180deg, transparent 0%, rgba(198,255,0,0.28) 50%, transparent 100%)',
             }}
           />
 

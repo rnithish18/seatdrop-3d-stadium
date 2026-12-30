@@ -241,3 +241,20 @@ Status legend:
 | Squad Landing Notice (`SquadPanel.tsx`) | Done | Verified `✓ Squad Landing • Exact shared seats hydrated` on `?squad=...` round-trip |
 | Live Shows HQ Lasers (`?quality=high`) | Done | Verified `final_step_352.png`: 5 sweeping cyan & lime additive beams + Bloom (**`51.4 FPS` `10s avg ✓`**, `31` draw calls, `96,048` tris, `3,324` seats) |
 | Mobile `390×844` Check | Done | Verified auto-`LOW`, zero overflow across `TopBar`, `Twin`, `Labs`, `GodModePanel`, and `Ticket Modal` (`0` console errors) |
+
+---
+
+## SEATDROP INDIA Motion Polish Layer (`Done` — `transform` & `opacity` only, `0` new libraries)
+> Audited existing animations first (no duplicates). Slowed Goal Mode (`5 Hz → 2 Hz`) & Live Shows `Stage Drop` (`5/s → ≤1.5/s`) under the `3 flashes/sec` safety limit. All overlays `pointer-events-none`; reduced-motion respected; lighter on `LOW`/phones.
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| 1. Neon portal entry (`< 4s`, once/visit) | Done | `sessionStorage` (`seatdrop_intro_seen`), skippable `3.1s` drone fly-in; verified plays once & skips on reload |
+| 2. `"ENTER THE ARENA"` 3D word reveal | Done | Word-by-word CSS `rotateX` + `translateY` + `opacity` reveal |
+| 3. Mode switch portal wipe | Done | `ModeWipeOverlay.tsx` (`280ms` LOW / `420ms` HQ, `pointer-events-none`) |
+| 4. Seat fast teleport, energy ring & stand wave | Done | `0.28s` teleport (`856ms` click→POV), expanding selected-seat ring, `0`-draw-call-at-rest stand light wave |
+| 5. Event FX (`SIX!` burst, goal shockwave, drop countdown) | Done | Cricket `SIX!` badge pop + impact burst ring, pitch Goal shockwave (`≤ 2 Hz`), non-blocking `3 → 2 → 1 → DROP!` (`≤ 1.5 Hz`) |
+| 6. UI micro-motion (tilt, magnetic, ripple, neon border, flip, radar) | Done | Desktop-only tilt/magnetic (`motionFx.ts`), delegated ripple, neon primary CTA border, price/count flips, HQ-only mini-map radar sweep |
+| 7. Ticket 3D unfold & scanline reveal | Done | `sd-ticket-unfold` + single `sd-ticket-scanline` (no `backdrop-blur`, no `mix-blend-mode`) |
+| 8. Ambient stadium breathing light | Done | Calm `~5.5s` sine halo pulse across Football, Cricket & Live Shows (`0` extra draw calls) |
+| **Before → After FPS (`10s avg ✓`)** | Done | Football `LOW`: `58.3 → 59.5 FPS` (`105` calls) · Cricket `LOW`: `60.0 → 58.1 FPS` (`38` calls) · Live Shows `HQ`: `51.4 → 59.6 FPS` (`31` calls) |

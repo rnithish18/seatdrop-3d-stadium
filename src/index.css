@@ -77,6 +77,206 @@
     box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
     transform: rotate(-1.5deg);
   }
+
+  /* Animated neon glow border on primary CTAs (transform + opacity only) */
+  .btn-neon-primary {
+    position: relative;
+    isolation: isolate;
+  }
+  .btn-neon-primary::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid var(--color-lime);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: sd-neon-breath 2.6s ease-in-out infinite;
+  }
+}
+
+/* ---------- SEATDROP INDIA Motion Polish (transform + opacity only) ---------- */
+@keyframes sd-portal-open {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.18) rotate(0deg);
+  }
+  65% {
+    opacity: 0.72;
+    transform: scale(1.12) rotate(58deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1) rotate(95deg);
+  }
+}
+@keyframes sd-portal-core {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+.sd-portal-ring {
+  animation: sd-portal-open 1.25s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+.sd-portal-ring-delayed {
+  animation: sd-portal-open 1.45s cubic-bezier(0.2, 0.8, 0.25, 1) 0.1s forwards;
+}
+.sd-portal-core {
+  animation: sd-portal-core 1.0s ease-out forwards;
+}
+
+@keyframes sd-word-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-72deg) translateY(22px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(600px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+.sd-word-reveal {
+  display: inline-block;
+  opacity: 0;
+  transform-origin: center bottom;
+  animation: sd-word-3d 0.52s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+}
+
+@keyframes sd-mode-wipe {
+  0% {
+    opacity: 0.92;
+    transform: scale(0.06);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+.sd-wipe-hq {
+  animation: sd-mode-wipe 0.42s cubic-bezier(0.22, 0.88, 0.3, 1) forwards;
+}
+.sd-wipe-low {
+  animation: sd-mode-wipe 0.28s ease-out forwards;
+}
+
+@keyframes sd-ripple-pop {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.0);
+  }
+}
+.sd-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(198, 255, 0, 0.55);
+  pointer-events: none;
+  animation: sd-ripple-pop 0.44s ease-out forwards;
+}
+
+@keyframes sd-neon-breath {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes sd-flip-in {
+  0% {
+    opacity: 0;
+    transform: perspective(360px) rotateX(-55deg) translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(360px) rotateX(0deg) translateY(0);
+  }
+}
+.sd-flip-in {
+  display: inline-block;
+  animation: sd-flip-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes sd-radar-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.sd-radar-sweep {
+  transform-box: view-box;
+  transform-origin: 120px 93px;
+  animation: sd-radar-spin 6.5s linear infinite;
+}
+
+@keyframes sd-ticket-unfold {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-24deg) translateY(18px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+@keyframes sd-scanline-sweep {
+  0% {
+    opacity: 0.85;
+    transform: translateY(-100%);
+  }
+  85% {
+    opacity: 0.55;
+    transform: translateY(420%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(460%);
+  }
+}
+.sd-ticket-unfold {
+  animation: sd-ticket-unfold 0.48s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.sd-ticket-scanline {
+  animation: sd-scanline-sweep 0.95s ease-out 0.14s both;
+}
+
+@keyframes sd-event-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.sd-event-pop {
+  animation: sd-event-pop 0.36s cubic-bezier(0.18, 0.92, 0.3, 1.1) both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-magnetic,
+  .card-tilt {
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.25, 1);
+    will-change: transform;
+  }
 }
 
 .scanline-bg {
@@ -115,5 +315,23 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .sd-portal-ring,
+  .sd-portal-ring-delayed,
+  .sd-portal-core,
+  .sd-wipe-hq,
+  .sd-wipe-low,
+  .sd-radar-sweep,
+  .sd-ticket-scanline,
+  .sd-ripple {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .sd-word-reveal,
+  .sd-ticket-unfold,
+  .sd-flip-in,
+  .sd-event-pop {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

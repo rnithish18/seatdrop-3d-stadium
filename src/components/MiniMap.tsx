@@ -65,6 +65,7 @@ export function MiniMap() {
   const activeStand = useSeatDropStore((s) => s.activeStand);
   const activeSectionKey = useSeatDropStore((s) => s.activeSectionKey);
   const hoveredSectionKey = useSeatDropStore((s) => s.hoveredSectionKey);
+  const qualityMode = useSeatDropStore((s) => s.qualityMode);
 
   const toggleMinimap = useSeatDropStore((s) => s.toggleMinimap);
   const setMinimapOpen = useSeatDropStore((s) => s.setMinimapOpen);
@@ -230,6 +231,23 @@ export function MiniMap() {
             </path>
           );
         })}
+
+        {/* Subtle radar sweep arc (HQ desktop only; disabled under LOW & reduced motion) */}
+        {qualityMode === 'high' && (
+          <g className="sd-radar-sweep pointer-events-none" aria-hidden="true">
+            <path
+              d={`M ${CX} ${CY} L ${CX + 104} ${CY} A 104 82 0 0 0 ${CX + 86} ${CY - 48} Z`}
+              fill="url(#sd-radar-grad)"
+              opacity="0.38"
+            />
+          </g>
+        )}
+        <defs>
+          <linearGradient id="sd-radar-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#C6FF00" stopOpacity="0" />
+            <stop offset="100%" stopColor="#C6FF00" stopOpacity="0.6" />
+          </linearGradient>
+        </defs>
 
         {/* Cardinal labels */}
         <text x={CX} y={CY + 7} textAnchor="middle" fill="rgba(255,255,255,0.72)" fontSize="6" fontFamily="JetBrains Mono">

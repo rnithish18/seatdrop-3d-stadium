@@ -94,6 +94,9 @@ interface SeatDropState {
   minimapTier: TierId;
   minimapOpen: boolean;
   camSeq: number;
+  teleportSeq: number;
+  standWaveSeq: number;
+  modeWipeSeq: number;
   inspectOverride: InspectViewId | null;
 
   // Phase 3: Gen Z Features
@@ -391,6 +394,14 @@ const initialVenueId: VenueId = (() => {
   return DEFAULT_VENUE_ID;
 })();
 const initialVenue = getVenueById(initialVenueId);
+const hasSeenIntro = (() => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem('seatdrop_intro_seen') === '1';
+  } catch {
+    return false;
+  }
+})();
 
 export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   qualityMode: initialQuality,
@@ -419,7 +430,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     soldSeats: 0,
   },
 
-  drillLevel: initialVenueId === DEFAULT_VENUE_ID ? 'intro' : 'bowl',
+  drillLevel: initialVenueId === DEFAULT_VENUE_ID && !hasSeenIntro ? 'intro' : 'bowl',
   activeStand: null,
   activeSectionKey: null,
   activeRow: null,
@@ -431,6 +442,9 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   minimapTier: 1,
   minimapOpen: isWideDesktop,
   camSeq: 0,
+  teleportSeq: 0,
+  standWaveSeq: 0,
+  modeWipeSeq: 0,
   inspectOverride: null,
 
   activeDrawer: 'none',
@@ -581,12 +595,18 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   restartBench: () => set((s) => ({ benchSeq: s.benchSeq + 1 })),
   setPerfStats: (perfStats) => set({ perfStats }),
 
-  skipIntro: () =>
+  skipIntro: () => {
+    try {
+      window.sessionStorage.setItem('seatdrop_intro_seen', '1');
+    } catch {
+      // ignore storage restrictions
+    }
     set((s) => ({
       drillLevel: 'bowl',
       inspectOverride: null,
       camSeq: s.camSeq + 1,
-    })),
+    }));
+  },
 
   goToBowl: () =>
     set((s) => ({
@@ -618,6 +638,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       hoveredSeatIndex: null,
       inspectOverride: null,
       testShotActive: false,
+      standWaveSeq: s.standWaveSeq + 1,
       camSeq: s.camSeq + 1,
     })),
 
@@ -961,6 +982,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       selectedZoneLabel: venue.zones[0]?.label ?? null,
       selectedZonePriceInr: venue.zones[0]?.priceInr ?? null,
       inspectOverride: null,
+      modeWipeSeq: s.modeWipeSeq + 1,
       camSeq: s.camSeq + 1,
       };
     });
@@ -1015,6 +1037,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       matchdayDrawerOpen: false,
       godModeOpen: false,
       inspectOverride: null,
+      teleportSeq: s.teleportSeq + 1,
       camSeq: s.camSeq + 1,
     }));
   },

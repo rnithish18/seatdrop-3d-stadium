@@ -163,7 +163,7 @@ export function PovControls() {
                   });
                   openTicketModal('ticket', seatSnap, 'single');
                 }}
-                className="rounded-xl bg-lime text-void hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition shadow-[0_0_16px_rgba(198,255,0,0.35)]"
+                className="btn-neon-primary btn-magnetic rounded-xl bg-lime text-void hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition shadow-[0_0_16px_rgba(198,255,0,0.35)]"
                 title="Drop DEMO holographic ticket"
               >
                 <Ticket className="w-3.5 h-3.5" />

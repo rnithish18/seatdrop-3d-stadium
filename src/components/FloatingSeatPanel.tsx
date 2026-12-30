@@ -121,7 +121,7 @@ export function FloatingSeatPanel() {
             </div>
           </div>
           <div className="text-right font-mono shrink-0">
-            <div className="text-base font-bold leading-none text-lime tabular-nums">
+            <div key={viewScore.total} className="sd-flip-in text-base font-bold leading-none text-lime tabular-nums">
               {viewScore.total}
               <span className="text-[9px] text-muted">/100</span>
             </div>
@@ -140,7 +140,7 @@ export function FloatingSeatPanel() {
         {/* Demand-based DEMO price */}
         <div className="flex items-center justify-between text-[10px] font-mono bg-white/5 rounded-xl px-2 py-1.5">
           <div>
-            <div className="text-ink font-bold tabular-nums">{formatInr(pricing.demoInr)}</div>
+            <div key={pricing.demoInr} className="sd-flip-in text-ink font-bold tabular-nums">{formatInr(pricing.demoInr)}</div>
             {pricing.surgePct > 0 ? (
               <div className="text-[8px] text-pink">
                 Base {formatInr(pricing.baseInr)} • +{pricing.surgePct}% DEMO

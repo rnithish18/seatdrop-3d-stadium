@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Camera,
   ChevronDown,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { formatInr } from '../data/seats';
 import { getVenueById, SHOW_THEME_META, type ShowTheme } from '../data/venues';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import {
   useSeatDropStore,
   type CricketCamPreset,
@@ -149,6 +150,21 @@ export function ModeHud() {
   const selectVenueZone = useSeatDropStore((s) => s.selectVenueZone);
 
   const [footballOpen, setFootballOpen] = useState(false);
+  const [dropCount, setDropCount] = useState<number | null>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (dropCount === null) return;
+    if (dropCount === 0) {
+      if (!useSeatDropStore.getState().stageDropActive) {
+        useSeatDropStore.getState().toggleStageDrop();
+      }
+      const done = window.setTimeout(() => setDropCount(null), 550);
+      return () => window.clearTimeout(done);
+    }
+    const t = window.setTimeout(() => setDropCount((c) => (c !== null ? c - 1 : null)), 720);
+    return () => window.clearTimeout(t);
+  }, [dropCount]);
 
   if (drillLevel === 'intro') return null;
 
@@ -332,8 +348,8 @@ export function ModeHud() {
         {/* Right: Overlays, Six Celebration, Chant & Camera Presets */}
         <div className="pointer-events-auto flex flex-col items-end gap-1.5">
           {sixHitActive && (
-            <div className="sticker-badge bg-pink text-ink text-xs px-3 py-1 animate-pulse">
-              SIX MODE • 98m (est.) • BALL ARC LIVE
+            <div className="sticker-badge sd-event-pop bg-pink text-ink text-xs px-3 py-1">
+              SIX! • 98m (est.) • BALL ARC LIVE
             </div>
           )}
           {cricketOverlay === 'sixzone' && !sixHitActive && (
@@ -533,14 +549,40 @@ export function ModeHud() {
           </button>
           <button
             type="button"
-            onClick={toggleStageDrop}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer border ${
-              stageDropActive ? 'bg-pink text-ink border-pink animate-pulse' : 'bg-white/5 text-lime border-lime/40 hover:bg-lime/15'
+            onClick={() => {
+              if (stageDropActive) {
+                setDropCount(null);
+                toggleStageDrop();
+                return;
+              }
+              if (reducedMotion) {
+                toggleStageDrop();
+                return;
+              }
+              setDropCount(3);
+            }}
+            className={`btn-magnetic px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer border ${
+              stageDropActive ? 'bg-pink text-ink border-pink' : 'bg-white/5 text-lime border-lime/40 hover:bg-lime/15'
             }`}
           >
-            {stageDropActive ? 'Drop LIVE!' : 'Stage Drop'}
+            {dropCount !== null ? `Drop in ${dropCount}...` : stageDropActive ? 'Drop LIVE!' : 'Stage Drop'}
           </button>
         </div>
+
+        {/* Non-blocking Concert Drop Countdown (1 Hz, pointer-events: none) */}
+        {dropCount !== null && (
+          <div
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center"
+          >
+            <div
+              key={dropCount}
+              className="sd-event-pop font-display-tight text-7xl sm:text-8xl text-lime drop-shadow-[0_6px_24px_rgba(0,0,0,0.9)]"
+            >
+              {dropCount === 0 ? 'DROP!' : dropCount}
+            </div>
+          </div>
+        )}
 
         <div className="glass-card rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-full chip-scroll">
           {SHOW_CAMS.map((c) => (

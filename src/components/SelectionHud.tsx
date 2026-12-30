@@ -61,7 +61,7 @@ export function SelectionHud() {
               </div>
             </div>
             <div className="text-right font-mono">
-              <div className="text-sm font-bold text-ink tabular-nums">
+              <div key={hStand.available} className="sd-flip-in text-sm font-bold text-ink tabular-nums">
                 {hStand.available.toLocaleString('en-IN')}
               </div>
               <div className="text-[9px] uppercase text-lime">seats left</div>

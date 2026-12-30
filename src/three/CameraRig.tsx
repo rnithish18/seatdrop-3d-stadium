@@ -60,6 +60,8 @@ export function CameraRig() {
   const inspectOverride = useSeatDropStore((s) => s.inspectOverride);
   const footballPreset = useSeatDropStore((s) => s.footballPreset);
   const camSeq = useSeatDropStore((s) => s.camSeq);
+  const teleportSeq = useSeatDropStore((s) => s.teleportSeq);
+  const lastTeleportRef = useRef(0);
   const tourActive = useSeatDropStore((s) => s.tourActive);
   const setTourStopIndex = useSeatDropStore((s) => s.setTourStopIndex);
   const stopTour = useSeatDropStore((s) => s.stopTour);
@@ -295,7 +297,7 @@ export function CameraRig() {
       ty: 4,
       tz: 0,
       fov: 50,
-      duration: 2.0,
+      duration: 1.65,
       ease: 'power2.inOut',
     }).to(state, {
       px: bowlPose.position[0],
@@ -305,7 +307,7 @@ export function CameraRig() {
       ty: bowlPose.target[1],
       tz: bowlPose.target[2],
       fov: bowlPose.fov,
-      duration: 1.7,
+      duration: 1.45,
       ease: 'power3.out',
     });
 
@@ -452,6 +454,8 @@ export function CameraRig() {
         povRef.current.targetPitch = initPitch;
       };
 
+      const isFastTeleport = teleportSeq !== lastTeleportRef.current;
+      lastTeleportRef.current = teleportSeq;
       if (reducedMotion) {
         camera.position.set(sx, sy, sz);
         if ('fov' in camera) {
@@ -480,8 +484,8 @@ export function CameraRig() {
         ty: 2.2,
         tz: 0,
         fov: targetPose.fov,
-        duration: 1.05,
-        ease: 'power3.inOut',
+        duration: isFastTeleport ? 0.28 : 0.92,
+        ease: isFastTeleport ? 'expo.out' : 'power3.inOut',
         onUpdate: () => {
           camera.position.set(s.px, s.py, s.pz);
           camera.lookAt(s.tx, s.ty, s.tz);

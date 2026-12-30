@@ -81,7 +81,7 @@ export function ExploreModal() {
                 key={m}
                 type="button"
                 onClick={() => setModeFilter(active ? 'all' : m)}
-                className={`text-left rounded-2xl p-3.5 border transition cursor-pointer flex flex-col gap-1.5 ${
+                className={`card-tilt text-left rounded-2xl p-3.5 border transition cursor-pointer flex flex-col gap-1.5 ${
                   active
                     ? 'bg-white/12 border-lime shadow-[0_0_24px_rgba(198,255,0,0.2)]'
                     : 'bg-white/5 border-white/10 hover:border-white/30'

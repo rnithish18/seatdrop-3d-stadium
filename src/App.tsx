@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react';
 import { IntroOverlay } from './components/IntroOverlay';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MiniMap } from './components/MiniMap';
+import { ModeWipeOverlay } from './components/ModeWipeOverlay';
 import { PovControls } from './components/PovControls';
 import { SelectionHud } from './components/SelectionHud';
 import { SquadPanel } from './components/SquadPanel';
@@ -11,6 +12,7 @@ import { VibePanel } from './components/VibePanel';
 import { VipCompareModal } from './components/VipCompareModal';
 import { parseSquadFromUrl } from './data/mockCheckout';
 import { THEME_PALETTES } from './data/atmosphere';
+import { attachGlobalMotionEffects } from './utils/motionFx';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
 import { useSeatDropStore } from './store/useSeatDropStore';
 import { StadiumScene } from './three/StadiumScene';
@@ -135,6 +137,11 @@ export default function App() {
     }
   }, [isReady]);
 
+  // Delegated click ripple + desktop-only magnetic buttons & tilt cards
+  useEffect(() => {
+    return attachGlobalMotionEffects(() => useSeatDropStore.getState().qualityMode === 'low');
+  }, []);
+
   return (
     <main className="relative w-full h-full overflow-hidden bg-void">
       <StadiumScene />
@@ -165,6 +172,7 @@ export default function App() {
       </Suspense>
       <DirectorBanner />
       <AutoLowToast />
+      <ModeWipeOverlay />
       <IntroOverlay />
       <LoadingScreen />
     </main>

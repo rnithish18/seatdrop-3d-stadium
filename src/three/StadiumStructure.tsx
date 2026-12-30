@@ -234,15 +234,20 @@ export function StadiumStructure() {
   const outerAccentColor = derbyMode ? venue.accentSecondary : '#FF2E93';
   const ringIntensity = preset.ringEmissive;
 
-  // Goal Mode light show pulsing through acid lime, hot pink, cyan, violet
+  // Goal Mode light show (capped <= 2 Hz) + calm ambient stadium breathing light (~5.5s cycle)
   useFrame(({ clock }) => {
-    if (!goalMode) return;
     const t = clock.elapsedTime;
-    const idx = reducedMotion ? 0 : Math.floor(t * 5.0) % goalColors.length;
+    if (!goalMode) {
+      if (!reducedMotion && haloMatRef.current) {
+        haloMatRef.current.emissiveIntensity = ringIntensity * (0.9 + 0.1 * Math.sin(t * 1.15));
+      }
+      return;
+    }
+    const idx = reducedMotion ? 0 : Math.floor(t * 2.0) % goalColors.length;
     const nextIdx = (idx + 1) % goalColors.length;
     const col = goalColors[idx];
     const col2 = goalColors[nextIdx];
-    const boost = reducedMotion ? ringIntensity * 1.35 : ringIntensity * (1.25 + 0.65 * Math.sin(t * 14));
+    const boost = reducedMotion ? ringIntensity * 1.35 : ringIntensity * (1.2 + 0.4 * Math.sin(t * 6.0));
 
     if (haloMatRef.current) {
       haloMatRef.current.color.copy(col);

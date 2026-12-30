@@ -21,6 +21,8 @@ export function GoalModeFX() {
 
   const pointsRef = useRef<THREE.Points>(null);
   const confettiRef = useRef<THREE.InstancedMesh>(null);
+  const waveRef = useRef<THREE.Mesh>(null);
+  const waveMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const startTimeRef = useRef(0);
 
@@ -99,11 +101,25 @@ export function GoalModeFX() {
     if (!goalMode) return;
     const t = clock.elapsedTime;
 
-    // Gentle twinkle on phone flashlight points
+    // Gentle twinkle on phone flashlight points (< 1 Hz calm pulse)
     if (pointsRef.current) {
       const mat = pointsRef.current.material as THREE.PointsMaterial;
-      mat.size = reducedMotion ? 1.8 : 1.7 + Math.sin(t * 9.5) * 0.45;
-      mat.opacity = reducedMotion ? 0.9 : 0.78 + Math.sin(t * 13.0) * 0.2;
+      mat.size = reducedMotion ? 1.8 : 1.7 + Math.sin(t * 3.2) * 0.35;
+      mat.opacity = reducedMotion ? 0.9 : 0.8 + Math.sin(t * 3.8) * 0.16;
+    }
+
+    // Goal shockwave expanding ring across the pitch (1.1s once per trigger)
+    if (waveRef.current && waveMatRef.current) {
+      const age = performance.now() / 1000 - startTimeRef.current;
+      if (reducedMotion || age > 1.2) {
+        waveRef.current.visible = false;
+      } else {
+        const p = age / 1.2;
+        waveRef.current.visible = true;
+        const sc = 0.5 + p * 6.8;
+        waveRef.current.scale.set(sc, sc, 1);
+        waveMatRef.current.opacity = (1 - p) * (qualityMode === 'low' ? 0.5 : 0.78);
+      }
     }
 
     // Confetti burst loop above the pitch
@@ -155,6 +171,19 @@ export function GoalModeFX() {
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
       </instancedMesh>
+
+      {/* Expanding goal shockwave ring across the pitch */}
+      <mesh ref={waveRef} visible={false} position={[0, 0.35, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
+        <ringGeometry args={[8, 10.5, 36]} />
+        <meshBasicMaterial
+          ref={waveMatRef}
+          color="#FF2E93"
+          side={THREE.DoubleSide}
+          transparent
+          opacity={0.0}
+          depthWrite={false}
+        />
+      </mesh>
     </group>
   );
 }

@@ -205,6 +205,9 @@ export function CricketVenueScene() {
   const confettiRef = useRef<THREE.InstancedMesh>(null);
   const ballRef = useRef<THREE.Mesh>(null);
   const waveRingRef = useRef<THREE.Mesh>(null);
+  const sixBurstRef = useRef<THREE.Mesh>(null);
+  const sixBurstMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const haloMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const sixProgressRef = useRef(0);
 
@@ -314,6 +317,7 @@ export function CricketVenueScene() {
     [],
   );
   const sixApexPos = useMemo(() => sixCurve.getPointAt(0.5), [sixCurve]);
+  const sixImpactPos = useMemo(() => sixCurve.getPointAt(1), [sixCurve]);
   const sixTubeGeo = useMemo(
     () => new THREE.TubeGeometry(sixCurve, 44, 0.42, 6, false),
     [sixCurve],
@@ -444,6 +448,21 @@ export function CricketVenueScene() {
       const p = sixCurve.getPointAt(sixProgressRef.current);
       ballRef.current.position.copy(p);
     }
+    if (sixHitActive && sixBurstRef.current && sixBurstMatRef.current) {
+      if (reducedMotion) {
+        sixBurstRef.current.visible = false;
+      } else {
+        const bp = (t * 0.72) % 1;
+        sixBurstRef.current.visible = true;
+        const bs = 0.6 + bp * 3.8;
+        sixBurstRef.current.scale.set(bs, bs, 1);
+        sixBurstMatRef.current.opacity = (1 - bp) * (qualityMode === 'low' ? 0.5 : 0.78);
+      }
+    }
+    if (haloMatRef.current && !reducedMotion) {
+      // Gentle stadium breathing light (~5.5s cycle)
+      haloMatRef.current.emissiveIntensity = ledBoost * (1.35 + 0.2 * Math.sin(t * 1.15));
+    }
     if (sixHitActive && confettiRef.current) {
       for (let i = 0; i < confettiSeeds.length; i++) {
         const s = confettiSeeds[i];
@@ -535,6 +554,7 @@ export function CricketVenueScene() {
       >
         <torusGeometry args={[124, 1.35, 8, 64]} />
         <meshStandardMaterial
+          ref={haloMatRef}
           color={venue.accentPrimary}
           emissive={venue.accentPrimary}
           emissiveIntensity={ledBoost * 1.5}
@@ -695,6 +715,22 @@ export function CricketVenueScene() {
           <mesh position={[sixApexPos.x, sixApexPos.y, sixApexPos.z]} rotation={[Math.PI * 0.5, 0, 0]}>
             <torusGeometry args={[2.6, 0.25, 6, 20]} />
             <meshBasicMaterial color="#C6FF00" transparent opacity={0.85} />
+          </mesh>
+          {/* SIX burst impact shockwave ring */}
+          <mesh
+            ref={sixBurstRef}
+            position={[sixImpactPos.x, sixImpactPos.y + 0.4, sixImpactPos.z]}
+            rotation={[-Math.PI * 0.5, 0, 0]}
+          >
+            <ringGeometry args={[3.5, 5.2, 24]} />
+            <meshBasicMaterial
+              ref={sixBurstMatRef}
+              color="#C6FF00"
+              side={THREE.DoubleSide}
+              transparent
+              opacity={0.7}
+              depthWrite={false}
+            />
           </mesh>
           <mesh ref={ballRef}>
             <sphereGeometry args={[1.6, 12, 12]} />
