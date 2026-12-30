@@ -78,7 +78,7 @@ export function GodModePanel() {
   return (
     <aside
       aria-label="God Mode Unified Control Panel"
-      className="pointer-events-auto fixed bottom-16 sm:bottom-auto sm:top-32 left-3 right-3 sm:right-auto z-40 glass-card rounded-2xl p-3 max-w-[388px] mx-auto sm:mx-0 max-h-[calc(100vh-175px)] overflow-y-auto chip-scroll border-amber-300/55 shadow-2xl font-mono text-[10px]"
+      className="pointer-events-auto fixed bottom-16 sm:bottom-auto sm:top-40 left-3 right-3 sm:right-auto z-40 glass-card rounded-2xl p-3 max-w-[388px] mx-auto sm:mx-0 max-h-[calc(100vh-225px)] overflow-y-auto chip-scroll border-amber-300/55 shadow-2xl font-mono text-[10px]"
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5">

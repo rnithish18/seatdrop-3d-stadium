@@ -534,8 +534,8 @@ export function ModeHud() {
           <button
             type="button"
             onClick={toggleStageDrop}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer ${
-              stageDropActive ? 'bg-pink text-ink animate-pulse' : 'bg-lime text-void'
+            className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase cursor-pointer border ${
+              stageDropActive ? 'bg-pink text-ink border-pink animate-pulse' : 'bg-white/5 text-lime border-lime/40 hover:bg-lime/15'
             }`}
           >
             {stageDropActive ? 'Drop LIVE!' : 'Stage Drop'}

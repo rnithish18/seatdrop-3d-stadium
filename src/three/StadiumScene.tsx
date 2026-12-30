@@ -192,6 +192,9 @@ export function StadiumScene() {
   const bloomEnabled = useSeatDropStore((s) => s.bloomEnabled);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const weatherPreset = useSeatDropStore((s) => s.weatherPreset);
+  const modalPaused = useSeatDropStore(
+    (s) => s.ticketModalOpen || s.exploreModalOpen || s.labsModalOpen || s.compareModalOpen,
+  );
   const preset = LIGHTING_PRESETS[timeOfDay];
 
   const fogColor =
@@ -210,6 +213,7 @@ export function StadiumScene() {
   return (
     <div className="absolute inset-0 w-full h-full">
       <Canvas
+        frameloop={modalPaused ? 'demand' : 'always'}
         dpr={dpr}
         camera={{
           position: INSPECT_VIEWS.above.position,

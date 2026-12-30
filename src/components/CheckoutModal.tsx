@@ -155,7 +155,7 @@ export function CheckoutModal() {
   };
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-void/72 backdrop-blur-sm">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-void/88">
       <div className="glass-card rounded-3xl p-3.5 sm:p-4 w-full max-w-lg border-violet/45 shadow-2xl max-h-[94vh] overflow-y-auto chip-scroll">
         {/* Header */}
         <div className="flex items-start justify-between gap-2 mb-2.5">

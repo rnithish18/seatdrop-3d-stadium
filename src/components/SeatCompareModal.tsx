@@ -52,7 +52,7 @@ export function SeatCompareModal() {
   if (reasons.length === 0) reasons.push(`Higher overall est. score (${winScore.total} vs ${loseScore.total})`);
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-void/72 backdrop-blur-sm">
+    <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-void/88">
       <div className="glass-card rounded-3xl p-4 sm:p-5 w-full max-w-2xl border-cyan/45 shadow-2xl max-h-[90vh] overflow-y-auto chip-scroll">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>

@@ -195,7 +195,7 @@ export function LabsModal() {
 
   return (
     <div
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-void/80 backdrop-blur-md"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-void/90"
       role="dialog"
       aria-label="SEATDROP Experimental Labs"
     >

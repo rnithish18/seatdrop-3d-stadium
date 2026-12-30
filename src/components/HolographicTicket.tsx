@@ -88,7 +88,7 @@ export function HolographicTicket({ stub }: HolographicTicketProps) {
         <div className="relative overflow-hidden rounded-[22px] bg-[#0B0917] p-4 flex flex-col gap-3">
           {/* Dynamic holographic iridescent foil sheen */}
           <div
-            className="pointer-events-none absolute inset-0 opacity-35 mix-blend-screen transition-opacity"
+            className="pointer-events-none absolute inset-0 opacity-28 transition-opacity"
             style={{
               background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(198,255,0,0.75) 0%, rgba(255,46,147,0.45) 32%, rgba(139,92,246,0.4) 55%, rgba(34,211,238,0.2) 72%, transparent 90%)`,
             }}

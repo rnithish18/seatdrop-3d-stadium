@@ -21,7 +21,7 @@ const SHOW_CAM_POSES: Record<
   backstage: { position: [-88, 10, 26], target: [-56, 8, 0], fov: 56 },
   soundboard: { position: [30, 5.5, 0], target: [-56, 12, 0], fov: 56 },
   balcony: { position: [62, 34, 58], target: [-46, 10, 0], fov: 56 },
-  entrance: { position: [-62, 4.8, 0], target: [-18, 2.2, 0], fov: 68 },
+  entrance: { position: [-52, 8.2, 0], target: [8, 3.6, 0], fov: 66 },
 };
 
 function createLedWallTexture(artist: string, theme: ShowTheme): THREE.CanvasTexture {

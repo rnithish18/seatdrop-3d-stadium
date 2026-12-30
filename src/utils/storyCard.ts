@@ -123,13 +123,12 @@ export async function generateStoryCardDataUrl(
   );
   ctx.fillStyle = '#9E97B8';
   ctx.font = '600 24px "JetBrains Mono", monospace';
-  ctx.fillText(
-    stub.venueName
-      ? `${stub.venueName} • ${stub.subtitle ?? 'DEMO'}`
-      : `${MATCH.venue} • ${MATCH.dateLabel}`,
-    88,
-    404,
-  );
+  const venueLine = stub.venueName
+    ? `${stub.venueName} • ${stub.subtitle ?? 'DEMO'}`
+    : stub.subtitle
+      ? `${MATCH.venue} • ${stub.subtitle}`
+      : `${MATCH.venue} • ${MATCH.dateLabel}`;
+  ctx.fillText(venueLine, 88, 404);
 
   // Real Seat/VIP POV Snapshot Frame (16:9 area)
   const imgX = 84;

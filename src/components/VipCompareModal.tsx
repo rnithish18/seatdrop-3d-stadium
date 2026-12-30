@@ -19,7 +19,7 @@ export function VipCompareModal() {
   const vipTotal = basePrice + VIP_UPGRADE_DELTA_INR;
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 sm:p-5 bg-void/45 backdrop-blur-[2px]">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 sm:p-5 bg-void/72">
       <div className="glass-card rounded-3xl p-4 sm:p-5 w-full max-w-2xl border-amber-300/45 shadow-2xl max-h-[88vh] overflow-y-auto chip-scroll">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
