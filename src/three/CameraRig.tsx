@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import gsap from 'gsap';
 import { INSPECT_VIEWS, VIP_RING } from '../config/stadiumConfig';
 import { getSeatDataset } from '../data/seats';
+import { computePovYawPitch, FOOTBALL_LOOK_AT, SEATED_EYE_HEIGHT } from '../data/seatView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { registerViewCapturer } from '../utils/capture';
@@ -439,12 +440,9 @@ export function CameraRig() {
 
     if (drillLevel === 'pov' && selectedSeatIndex !== null) {
       const sx = ds.posX[selectedSeatIndex];
-      const sy = ds.posY[selectedSeatIndex] + 1.18;
+      const sy = ds.posY[selectedSeatIndex] + SEATED_EYE_HEIGHT;
       const sz = ds.posZ[selectedSeatIndex];
-      // Three.js camera looks down -Z; forward is (-sin(yaw), 0, -cos(yaw)), so atan2(sx, sz) faces pitch center
-      const initYaw = Math.atan2(sx, sz);
-      const dist = Math.hypot(sx, sz);
-      const initPitch = Math.atan2(2.2 - sy, dist);
+      const { yaw: initYaw, pitch: initPitch } = computePovYawPitch([sx, sy, sz], FOOTBALL_LOOK_AT);
 
       const finishPov = () => {
         povRef.current.active = true;

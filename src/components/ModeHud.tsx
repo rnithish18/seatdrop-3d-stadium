@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Eye,
   Flame,
   Flashlight,
   Music,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatInr } from '../data/seats';
+import { getCricketZoneSeatTarget, getShowZoneSeatTarget } from '../data/seatView';
 import { getVenueById, SHOW_THEME_META, type ShowTheme } from '../data/venues';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import {
@@ -148,6 +150,8 @@ export function ModeHud() {
   // Zone selection for Cricket / Show memory ticket drop
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
   const selectVenueZone = useSeatDropStore((s) => s.selectVenueZone);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const enterSeatViewPov = useSeatDropStore((s) => s.enterSeatViewPov);
 
   const [footballOpen, setFootballOpen] = useState(false);
   const [dropCount, setDropCount] = useState<number | null>(null);
@@ -172,13 +176,21 @@ export function ModeHud() {
   const selectedZone =
     venue.zones.find((z) => z.id === selectedZoneId) ?? venue.zones[0];
 
+  const getZoneTarget = () =>
+    activeSeatView && activeSeatView.zoneId === selectedZone?.id
+      ? activeSeatView
+      : activeMode === 'cricket'
+        ? getCricketZoneSeatTarget(selectedZone?.id ?? 'boundary', activeVenueId)
+        : getShowZoneSeatTarget(selectedZone?.id ?? 'frontrow', activeVenueId);
+
   const dropZoneTicket = () => {
     setVipUpgraded(false);
-    const snap = captureViewSnapshot(
-      activeMode === 'cricket'
-        ? { position: [0, 8, 56], lookAt: [0, 2, -10], fov: 56 }
-        : { position: [6, 3.2, 10], lookAt: [-54, 12, 0], fov: 60 },
-    );
+    const t = getZoneTarget();
+    const snap = captureViewSnapshot({
+      position: [t.position[0], t.position[1] + t.eyeHeight, t.position[2]],
+      lookAt: t.lookAt,
+      fov: t.fov,
+    });
     openTicketModal('ticket', snap, 'single');
   };
 
@@ -259,8 +271,9 @@ export function ModeHud() {
     );
   }
 
-  // CRICKET Mode HUD
+  // CRICKET Mode HUD (hide cleanly while inside 360° Seat POV or previewing a picked seat)
   if (activeMode === 'cricket') {
+    if (drillLevel === 'pov' || drillLevel === 'seat') return null;
     const st = venue.cricketStats;
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
@@ -333,14 +346,25 @@ export function ModeHud() {
                   {selectedZone.seatsLeft} open • {selectedZone.blurb}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={dropZoneTicket}
-                className="rounded-xl bg-lime text-void px-3 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer shrink-0 hover:brightness-110"
-              >
-                <Ticket className="w-3.5 h-3.5" />
-                <span>Drop</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => enterSeatViewPov(getZoneTarget(), true)}
+                  className="rounded-xl bg-cyan text-void px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer hover:brightness-110"
+                  title="Enter 360° seat view"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>360°</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={dropZoneTicket}
+                  className="rounded-xl bg-lime text-void px-3 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer hover:brightness-110"
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  <span>Drop</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -432,7 +456,8 @@ export function ModeHud() {
     );
   }
 
-  // LIVE SHOWS Mode HUD
+  // LIVE SHOWS Mode HUD (hide cleanly while inside 360° Seat POV or previewing a picked seat/pit)
+  if (drillLevel === 'pov' || drillLevel === 'seat') return null;
   const sd = venue.showDetails;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
@@ -486,14 +511,25 @@ export function ModeHud() {
                 {selectedZone.seatsLeft} left • {selectedZone.category}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={dropZoneTicket}
-              className="rounded-xl bg-lime text-void px-3 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer shrink-0 hover:brightness-110"
-            >
-              <Ticket className="w-3.5 h-3.5" />
-              <span>Memory</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => enterSeatViewPov(getZoneTarget(), true)}
+                className="rounded-xl bg-cyan text-void px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer hover:brightness-110"
+                title="Enter 360° seat/pit view"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>360°</span>
+              </button>
+              <button
+                type="button"
+                onClick={dropZoneTicket}
+                className="rounded-xl bg-lime text-void px-3 py-1.5 text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer hover:brightness-110"
+              >
+                <Ticket className="w-3.5 h-3.5" />
+                <span>Memory</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

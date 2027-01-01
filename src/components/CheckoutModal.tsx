@@ -33,6 +33,7 @@ export function CheckoutModal() {
   const activeMode = useSeatDropStore((s) => s.activeMode);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
   const showTheme = useSeatDropStore((s) => s.showTheme);
   const demandPricingEnabled = useSeatDropStore((s) => s.demandPricingEnabled);
   const ticketSkin = useSeatDropStore((s) => s.ticketSkin);
@@ -61,6 +62,7 @@ export function CheckoutModal() {
       venueId: activeVenueId,
       seatIndex: targetSeatIdx,
       selectedZoneId,
+      seatView: activeSeatView,
       showTheme,
       isVip: isVipUpgraded,
       isSquad: ticketMode === 'squad',
@@ -75,6 +77,7 @@ export function CheckoutModal() {
     activeMode,
     activeVenueId,
     selectedZoneId,
+    activeSeatView,
     showTheme,
     targetSeatIdx,
     ticketMode,

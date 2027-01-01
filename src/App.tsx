@@ -152,12 +152,12 @@ export default function App() {
           <SelectionHud />
           <VibePanel />
           <SquadPanel />
-          <PovControls />
           <MiniMap />
           <TourHud />
           <VipCompareModal />
         </>
       )}
+      <PovControls />
       <Suspense fallback={null}>
         <ModeHud />
         <SmartDrawer />

@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { getSeatDataset } from '../data/seats';
+import { getCricketZoneSeatTarget, getShowZoneSeatTarget } from '../data/seatView';
 import type { EventMode } from '../data/venues';
 import {
   useSeatDropStore,
@@ -39,6 +40,10 @@ export function GodModePanel() {
   const open = useSeatDropStore((s) => s.godModeOpen);
   const setOpen = useSeatDropStore((s) => s.setGodModeOpen);
   const activeMode = useSeatDropStore((s) => s.activeMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
+  const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const enterSeatViewPov = useSeatDropStore((s) => s.enterSeatViewPov);
   const selectVenue = useSeatDropStore((s) => s.selectVenue);
   const xrayMode = useSeatDropStore((s) => s.xrayMode);
   const toggleXrayMode = useSeatDropStore((s) => s.toggleXrayMode);
@@ -296,13 +301,24 @@ export function GodModePanel() {
             </button>
             <button
               type="button"
-              disabled={activeMode !== 'football'}
               onClick={() => {
-                const target = selectedSeatIndex ?? getSeatDataset().sampleUpperSeatIndex;
                 setOpen(false);
-                teleportToSeat(target);
+                if (activeMode === 'football') {
+                  const target = selectedSeatIndex ?? getSeatDataset().sampleUpperSeatIndex;
+                  teleportToSeat(target);
+                } else if (activeMode === 'cricket') {
+                  enterSeatViewPov(
+                    activeSeatView ?? getCricketZoneSeatTarget(selectedZoneId ?? 'boundary', activeVenueId),
+                    true,
+                  );
+                } else {
+                  enterSeatViewPov(
+                    activeSeatView ?? getShowZoneSeatTarget(selectedZoneId ?? 'gapit', activeVenueId),
+                    true,
+                  );
+                }
               }}
-              className="py-1.5 rounded-lg bg-violet hover:brightness-110 text-ink font-bold uppercase cursor-pointer disabled:opacity-40"
+              className="py-1.5 rounded-lg bg-violet hover:brightness-110 text-ink font-bold uppercase cursor-pointer"
             >
               ⚡ Teleport Seat
             </button>

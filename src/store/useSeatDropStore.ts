@@ -25,6 +25,7 @@ import {
 } from '../data/atmosphere';
 import type { MatchdayPhase, TwinCategory } from '../data/matchday';
 import { getSeatRecord } from '../data/seats';
+import type { SeatViewTarget } from '../data/seatView';
 
 export type QualityMode = 'high' | 'low';
 export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
@@ -87,6 +88,7 @@ interface SeatDropState {
   activeSectionKey: string | null;
   activeRow: number | null;
   selectedSeatIndex: number | null;
+  activeSeatView: SeatViewTarget | null;
   hoveredStand: StandId | null;
   hoveredSectionKey: string | null;
   hoveredRow: number | null;
@@ -229,6 +231,9 @@ interface SeatDropState {
   selectSection: (sectionKey: string) => void;
   selectRow: (row: number) => void;
   selectSeat: (globalIndex: number) => void;
+  selectSeatView: (target: SeatViewTarget) => void;
+  enterSeatViewPov: (target?: SeatViewTarget, fast?: boolean) => void;
+  clearSeatView: () => void;
   enterPov: (globalIndex?: number) => void;
   exitPov: () => void;
   stepBack: () => void;
@@ -435,6 +440,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   activeSectionKey: null,
   activeRow: null,
   selectedSeatIndex: null,
+  activeSeatView: null,
   hoveredStand: null,
   hoveredSectionKey: null,
   hoveredRow: null,
@@ -616,6 +622,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeSectionKey: null,
       activeRow: null,
       selectedSeatIndex: null,
+      activeSeatView: null,
       hoveredStand: null,
       hoveredSectionKey: null,
       hoveredRow: null,
@@ -632,6 +639,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeSectionKey: null,
       activeRow: null,
       selectedSeatIndex: null,
+      activeSeatView: null,
       hoveredStand: null,
       hoveredSectionKey: null,
       hoveredRow: null,
@@ -699,6 +707,48 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     });
   },
 
+  selectSeatView: (target) =>
+    set((s) => ({
+      activeSeatView: target,
+      selectedZoneId: target.zoneId ?? s.selectedZoneId,
+      drillLevel: 'seat',
+      droneMode: 'off',
+      activeDrawer: 'none',
+      smartDrawerOpen: false,
+      funDrawerOpen: false,
+      matchdayDrawerOpen: false,
+      godModeOpen: false,
+      inspectOverride: null,
+    })),
+
+  enterSeatViewPov: (target, fast = false) =>
+    set((s) => {
+      const next = target ?? s.activeSeatView;
+      if (!next) return s;
+      return {
+        activeSeatView: next,
+        selectedZoneId: next.zoneId ?? s.selectedZoneId,
+        drillLevel: 'pov',
+        droneMode: 'off',
+        activeDrawer: 'none',
+        smartDrawerOpen: false,
+        funDrawerOpen: false,
+        matchdayDrawerOpen: false,
+        godModeOpen: false,
+        inspectOverride: null,
+        teleportSeq: fast ? s.teleportSeq + 1 : s.teleportSeq,
+        camSeq: s.camSeq + 1,
+      };
+    }),
+
+  clearSeatView: () =>
+    set((s) => ({
+      activeSeatView: null,
+      drillLevel: 'bowl',
+      inspectOverride: null,
+      camSeq: s.camSeq + 1,
+    })),
+
   enterPov: (globalIndex) => {
     const state = get();
     const target = globalIndex ?? state.selectedSeatIndex;
@@ -740,6 +790,23 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
         inspectOverride: null,
         camSeq: s.camSeq + 1,
       });
+      return;
+    }
+    if (s.activeMode !== 'football') {
+      if (s.drillLevel === 'pov') {
+        set((st) => ({
+          drillLevel: st.activeSeatView ? 'seat' : 'bowl',
+          inspectOverride: null,
+          camSeq: st.camSeq + 1,
+        }));
+      } else {
+        set((st) => ({
+          drillLevel: 'bowl',
+          activeSeatView: null,
+          inspectOverride: null,
+          camSeq: st.camSeq + 1,
+        }));
+      }
       return;
     }
     if (s.drillLevel === 'pov') s.exitPov();
@@ -958,6 +1025,7 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       activeSectionKey: null,
       activeRow: null,
       selectedSeatIndex: null,
+      activeSeatView: null,
       activeDrawer: 'none',
       ticketModalOpen: false,
       vipCompareOpen: false,
@@ -999,7 +1067,12 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   toggleSupporterZones: () => set((s) => ({ supporterZonesVisible: !s.supporterZonesVisible })),
   setCricketOverlay: (cricketOverlay) => set({ cricketOverlay }),
   setCricketCamPreset: (cricketCamPreset) =>
-    set((s) => ({ cricketCamPreset, cricketCamSeq: s.cricketCamSeq + 1 })),
+    set((s) => ({
+      cricketCamPreset,
+      drillLevel: 'bowl',
+      activeSeatView: null,
+      cricketCamSeq: s.cricketCamSeq + 1,
+    })),
   fireSixHit: () =>
     set((s) => ({ sixHitActive: true, sixHitSeq: s.sixHitSeq + 1, cricketOverlay: 'sixzone' })),
   stopSixHit: () => set({ sixHitActive: false }),
@@ -1010,7 +1083,12 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     })),
   setShowTheme: (showTheme) => set({ showTheme }),
   setShowCamPreset: (showCamPreset) =>
-    set((s) => ({ showCamPreset, showCamSeq: s.showCamSeq + 1 })),
+    set((s) => ({
+      showCamPreset,
+      drillLevel: 'bowl',
+      activeSeatView: null,
+      showCamSeq: s.showCamSeq + 1,
+    })),
   toggleWristbandWave: () => set((s) => ({ wristbandWave: !s.wristbandWave })),
   toggleShowFlashlights: () => set((s) => ({ showFlashlights: !s.showFlashlights })),
   toggleStageDrop: () => set((s) => ({ stageDropActive: !s.stageDropActive, crowdEnergy: Math.min(100, s.crowdEnergy + 15) })),

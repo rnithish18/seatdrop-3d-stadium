@@ -5,11 +5,16 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { LIGHTING_PRESETS } from '../config/theme';
+import {
+  buildCricketSeatLayout,
+  cricketSeatToViewTarget,
+} from '../data/seatView';
 import { getVenueById, type VenueRecord } from '../data/venues';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore, type CricketCamPreset } from '../store/useSeatDropStore';
 import { stadiumAudio } from '../utils/audio';
 import { registerViewCapturer } from '../utils/capture';
+import { SharedPovController } from './SharedPovController';
 
 const CRICKET_CAM_POSES: Record<
   CricketCamPreset,
@@ -194,6 +199,10 @@ export function CricketVenueScene() {
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
   const droneMode = useSeatDropStore((s) => s.droneMode);
+  const drillLevel = useSeatDropStore((s) => s.drillLevel);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const selectSeatView = useSeatDropStore((s) => s.selectSeatView);
+  const pointerDownRef = useRef({ x: 0, y: 0 });
 
   const venue = getVenueById(activeVenueId);
   const preset = LIGHTING_PRESETS[timeOfDay];
@@ -220,33 +229,8 @@ export function CricketVenueScene() {
     return g;
   }, []);
 
-  // Build massive 3-tier circular/oval bowl (~46,000+ crisp seats representing 1,32,000 dome scale)
-  const seatData = useMemo(() => {
-    const tiers = [
-      { id: 1, rows: 16, rx: 82, rz: 76, y: 1.5, dR: 1.15, dY: 0.55 },
-      { id: 2, rows: 14, rx: 103, rz: 96, y: 13.8, dR: 1.18, dY: 0.72 },
-      { id: 3, rows: 12, rx: 123, rz: 115, y: 27.2, dR: 1.22, dY: 0.85 },
-    ];
-    const items: Array<{ x: number; y: number; z: number; yaw: number; tier: number; ang: number }> = [];
-    for (const t of tiers) {
-      for (let r = 0; r < t.rows; r++) {
-        const rx = t.rx + r * t.dR;
-        const rz = t.rz + r * t.dR;
-        const y = t.y + r * t.dY;
-        const circ = Math.PI * (3 * (rx + rz) - Math.sqrt((3 * rx + rz) * (rx + 3 * rz)));
-        const count = Math.floor(circ / (qualityMode === 'low' ? 2.15 : 1.75));
-        for (let i = 0; i < count; i++) {
-          const ang = (i / count) * Math.PI * 2;
-          // Leave narrow pavilion sight gap at exact North (-Z) upper tiers
-          if (t.id >= 2 && Math.abs(ang - Math.PI * 1.5) < 0.085) continue;
-          const x = Math.cos(ang) * rx;
-          const z = Math.sin(ang) * rz;
-          items.push({ x, y, z, yaw: Math.atan2(-x, -z), tier: t.id, ang });
-        }
-      }
-    }
-    return items;
-  }, [qualityMode]);
+  // Shared deterministic 3-tier circular/oval bowl (~12,632 low-poly seat markers)
+  const seatData = useMemo(() => buildCricketSeatLayout(qualityMode), [qualityMode]);
 
   // Populate seat matrices + venue accent / overlay colors
   useEffect(() => {
@@ -272,8 +256,7 @@ export function CricketVenueScene() {
       mesh.setMatrixAt(i, dummy.matrix);
 
       // Deterministic fixed availability look (~28% grey sold)
-      const sold = ((i * 2654435761) >>> 0) % 100 < 28;
-      if (sold) {
+      if (s.sold) {
         tmp.copy(cSold);
       } else if (cricketOverlay === 'boundary' && s.tier === 1) {
         tmp.copy(cLime);
@@ -376,8 +359,9 @@ export function CricketVenueScene() {
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);
 
-  // Camera presets
+  // Camera presets (skip while inside 360° Seat POV so presets never override POV)
   useEffect(() => {
+    if (useSeatDropStore.getState().drillLevel === 'pov') return;
     const pose = CRICKET_CAM_POSES[cricketCamPreset];
     const controls = controlsRef.current;
     if (!controls) return;
@@ -536,12 +520,24 @@ export function CricketVenueScene() {
         </mesh>
       ))}
 
-      {/* Massive Instanced Seat Bowl (single draw call!) */}
+      {/* Massive Instanced Seat Bowl (single draw call; click-only raycast for seat view!) */}
       <instancedMesh
         ref={seatMeshRef}
         key={`cricket-seats-${seatData.length}`}
         args={[seatGeo, undefined, seatData.length]}
         frustumCulled={false}
+        onPointerDown={(e) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onClick={(e) => {
+          if (useSeatDropStore.getState().drillLevel === 'pov') return;
+          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+          if (e.instanceId === undefined) return;
+          const seat = seatData[e.instanceId];
+          if (!seat) return;
+          e.stopPropagation();
+          selectSeatView(cricketSeatToViewTarget(seat, activeVenueId));
+        }}
       >
         <meshStandardMaterial roughness={0.62} metalness={0.08} />
       </instancedMesh>
@@ -748,10 +744,12 @@ export function CricketVenueScene() {
         </group>
       )}
 
+      <SharedPovController target={activeSeatView} controlsRef={controlsRef} />
+
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        enabled={droneMode === 'off'}
+        enabled={droneMode === 'off' && drillLevel !== 'pov'}
         enableDamping
         dampingFactor={0.075}
         minDistance={6}

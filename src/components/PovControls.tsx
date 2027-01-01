@@ -1,4 +1,4 @@
-import { ArrowLeft, Crosshair, Crown, Move, Sun, Ticket } from 'lucide-react';
+import { ArrowLeft, Crosshair, Crown, Eye, Move, Sun, Ticket, Zap } from 'lucide-react';
 import { COPY } from '../config/match';
 import { STATUS_SOLD, formatInr, getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
@@ -7,17 +7,116 @@ import { computeSightlineEstimates } from '../three/TestShotFX';
 import { captureViewSnapshot } from '../utils/capture';
 
 export function PovControls() {
+  const activeMode = useSeatDropStore((s) => s.activeMode);
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const enterSeatViewPov = useSeatDropStore((s) => s.enterSeatViewPov);
+  const clearSeatView = useSeatDropStore((s) => s.clearSeatView);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const testShotActive = useSeatDropStore((s) => s.testShotActive);
   const testShotGoal = useSeatDropStore((s) => s.testShotGoal);
   const fireTestShot = useSeatDropStore((s) => s.fireTestShot);
   const stopTestShot = useSeatDropStore((s) => s.stopTestShot);
   const exitPov = useSeatDropStore((s) => s.exitPov);
+  const stepBack = useSeatDropStore((s) => s.stepBack);
   const openTicketModal = useSeatDropStore((s) => s.openTicketModal);
   const openVipCompare = useSeatDropStore((s) => s.openVipCompare);
   const setVipUpgraded = useSeatDropStore((s) => s.setVipUpgraded);
+
+  // Shared Cricket & Live Shows seat preview ('seat') + 360° POV ('pov') controls
+  if (activeMode !== 'football') {
+    if (!activeSeatView || (drillLevel !== 'seat' && drillLevel !== 'pov')) return null;
+    const isPov = drillLevel === 'pov';
+    const captureCurrentSeatSnap = () =>
+      captureViewSnapshot({
+        position: [
+          activeSeatView.position[0],
+          activeSeatView.position[1] + activeSeatView.eyeHeight,
+          activeSeatView.position[2],
+        ],
+        lookAt: activeSeatView.lookAt,
+        fov: activeSeatView.fov,
+      });
+
+    return (
+      <div className="pointer-events-none fixed bottom-3 left-3 z-30 flex flex-col gap-2 max-w-[calc(100vw-24px)] sm:max-w-md">
+        <div className="glass-card rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border-lime/45 pointer-events-auto">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="sticker-badge bg-lime text-void text-[9px]">
+              {activeSeatView.isSold
+                ? COPY.sold
+                : activeSeatView.isStanding
+                  ? 'STANDING POV'
+                  : COPY.goodView}
+            </span>
+            <span className="text-[10px] font-mono text-muted flex items-center gap-1">
+              <Move className="w-3 h-3 text-cyan" />
+              {isPov ? '360° drag • WASD' : 'Tap POV to step in'}
+            </span>
+          </div>
+
+          <div className="flex items-end justify-between gap-2.5 flex-wrap">
+            <div>
+              <div className="font-display-tight text-xl sm:text-2xl text-ink leading-none">
+                {activeSeatView.label}
+              </div>
+              <div className="text-[10px] sm:text-[11px] font-mono text-muted mt-1">
+                {activeSeatView.tierLabel} • {formatInr(activeSeatView.priceInr)} •{' '}
+                <span className={activeSeatView.isSold ? 'text-pink' : 'text-lime'}>
+                  {activeSeatView.isSold ? 'Sold' : 'Available'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              {!isPov && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => enterSeatViewPov(activeSeatView, false)}
+                    className="rounded-xl bg-cyan text-void hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>POV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => enterSeatViewPov(activeSeatView, true)}
+                    className="rounded-xl bg-violet text-ink hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>Teleport</span>
+                  </button>
+                </>
+              )}
+              {!activeSeatView.isSold && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVipUpgraded(false);
+                    openTicketModal('ticket', captureCurrentSeatSnap(), 'single');
+                  }}
+                  className="btn-neon-primary btn-magnetic rounded-xl bg-lime text-void hover:brightness-110 px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition shadow-[0_0_16px_rgba(198,255,0,0.35)]"
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  <span>{activeMode === 'show' ? 'Memory' : 'Drop'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={isPov ? stepBack : clearSeatView}
+                className="rounded-xl bg-white/10 hover:bg-pink hover:text-ink text-ink px-2.5 py-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{isPov ? 'Exit' : 'Back'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (drillLevel !== 'pov' || selectedSeatIndex === null) return null;
 

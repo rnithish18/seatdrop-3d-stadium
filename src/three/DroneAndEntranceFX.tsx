@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { getSeatDataset } from '../data/seats';
+import { getCricketZoneSeatTarget, getShowZoneSeatTarget } from '../data/seatView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { stadiumAudio } from '../utils/audio';
@@ -17,6 +18,10 @@ export function DroneAndEntranceFX() {
   const reducedMotion = useReducedMotion();
 
   const activeMode = useSeatDropStore((s) => s.activeMode);
+  const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
+  const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const enterSeatViewPov = useSeatDropStore((s) => s.enterSeatViewPov);
   const droneMode = useSeatDropStore((s) => s.droneMode);
   const setDroneMode = useSeatDropStore((s) => s.setDroneMode);
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
@@ -69,20 +74,36 @@ export function DroneAndEntranceFX() {
     if (droneMode !== 'land') return;
 
     if (activeMode !== 'football') {
-      // Non-football modes: smooth swoop toward center stage/pitch then return to orbit controls
-      const endPos = activeMode === 'cricket' ? [0, 12, 34] : [0, 11, 28];
+      const target =
+        activeSeatView ??
+        (activeMode === 'cricket'
+          ? getCricketZoneSeatTarget(selectedZoneId ?? 'boundary', activeVenueId)
+          : getShowZoneSeatTarget(selectedZoneId ?? 'gapit', activeVenueId));
+      const endPos: [number, number, number] = [
+        target.position[0],
+        target.position[1] + target.eyeHeight,
+        target.position[2],
+      ];
+      if (reducedMotion) {
+        setDroneMode('off');
+        enterSeatViewPov(target, true);
+        return;
+      }
       const state = { px: camera.position.x, py: camera.position.y, pz: camera.position.z };
       landTweenRef.current = gsap.to(state, {
         px: endPos[0],
         py: endPos[1],
         pz: endPos[2],
-        duration: reducedMotion ? 0.1 : 1.4,
+        duration: 1.4,
         ease: 'power3.inOut',
         onUpdate: () => {
           camera.position.set(state.px, state.py, state.pz);
-          camera.lookAt(0, 2, 0);
+          camera.lookAt(...target.lookAt);
         },
-        onComplete: () => setDroneMode('off'),
+        onComplete: () => {
+          setDroneMode('off');
+          enterSeatViewPov(target, true);
+        },
       });
       return;
     }

@@ -3,12 +3,14 @@ import { getSeatDataset, getSeatRecord } from './seats';
 import { computeDemandPrice, computeSeatViewScore } from './smart';
 import { getVenueById, SHOW_THEME_META, type EventMode, type ShowTheme, type VenueId } from './venues';
 import { buildCollectibleStub, type CollectibleStub } from './collectibles';
+import type { SeatViewTarget } from './seatView';
 
 export interface UnifiedBookingInput {
   mode: EventMode;
   venueId: VenueId;
   seatIndex: number;
   selectedZoneId: string | null;
+  seatView?: SeatViewTarget | null;
   showTheme: ShowTheme;
   isVip: boolean;
   isSquad: boolean;
@@ -29,14 +31,16 @@ export function buildUnifiedBookingStub(input: UnifiedBookingInput): Collectible
   const venue = getVenueById(input.venueId);
 
   if (input.mode !== 'football') {
-    const zone = venue.zones.find((z) => z.id === input.selectedZoneId) ?? venue.zones[0];
+    const sv = input.seatView;
+    const zone = venue.zones.find((z) => z.id === (sv?.zoneId ?? input.selectedZoneId)) ?? venue.zones[0];
     const themeLabel =
       input.mode === 'show' ? SHOW_THEME_META[input.showTheme].label.toUpperCase() : 'CRICKET';
     const surgePct = input.demandPricingEnabled ? Math.min(18, Math.round((1000 / Math.max(200, zone.seatsLeft)) * 6)) : 0;
-    const priceInr = Math.round((zone.priceInr * (1 + surgePct / 100)) / 50) * 50;
+    const baseFare = sv?.priceInr ?? zone.priceInr;
+    const priceInr = Math.round((baseFare * (1 + surgePct / 100)) / 50) * 50;
     return {
-      id: `SD-LOCAL-${venue.id}-${zone.id}-${Date.now().toString(36).toUpperCase()}`,
-      seatId: `${venue.id.slice(0, 6).toUpperCase()}-${zone.id.toUpperCase()}`,
+      id: `SD-LOCAL-${venue.id}-${sv ? sv.id : zone.id}-${Date.now().toString(36).toUpperCase()}`,
+      seatId: sv ? sv.id : `${venue.id.slice(0, 6).toUpperCase()}-${zone.id.toUpperCase()}`,
       editionNumber: (zone.seatsLeft % 900) + 12,
       totalSupply: Math.max(1200, zone.seatsLeft + 2500),
       rarity:
@@ -45,7 +49,7 @@ export function buildUnifiedBookingStub(input: UnifiedBookingInput): Collectible
           : 'HOLO',
       rarityColor:
         zone.badge === 'VIP' || zone.badge === 'VIP DECK' ? '#F5B942' : '#C6FF00',
-      seatLabel: zone.label.toUpperCase(),
+      seatLabel: sv ? sv.label.toUpperCase() : zone.label.toUpperCase(),
       priceInr,
       isVip: zone.id === 'vipdeck' || zone.id === 'pavilion',
       isSquad: false,
@@ -61,8 +65,8 @@ export function buildUnifiedBookingStub(input: UnifiedBookingInput): Collectible
       povSnapshot: input.povSnapshot,
       eventTitle: venue.eventTitle,
       venueName: `${venue.name} • ${venue.city}`,
-      subtitle: venue.inspiredBy,
-      modeLabel: input.mode === 'show' ? 'UNLOCKED MEMORY' : 'CRICKET PASS',
+      subtitle: sv ? `${sv.tierLabel} • ${venue.inspiredBy}` : venue.inspiredBy,
+      modeLabel: input.mode === 'show' ? 'UNLOCKED MEMORY' : sv ? 'REAL SEAT POV' : 'CRICKET PASS',
       footerNote: venue.showDetails?.acousticNote ?? 'Fictional match & demo QR only',
     };
   }

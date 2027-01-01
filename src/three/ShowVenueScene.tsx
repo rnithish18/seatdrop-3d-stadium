@@ -5,10 +5,16 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getVenueById, SHOW_THEME_META, type ShowTheme } from '../data/venues';
+import {
+  buildShowSeatLayout,
+  getShowZoneSeatTarget,
+  showSeatToViewTarget,
+} from '../data/seatView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore, type ShowCamPreset } from '../store/useSeatDropStore';
 import { stadiumAudio } from '../utils/audio';
 import { registerViewCapturer } from '../utils/capture';
+import { SharedPovController } from './SharedPovController';
 
 const SHOW_CAM_POSES: Record<
   ShowCamPreset,
@@ -81,6 +87,10 @@ export function ShowVenueScene() {
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
   const droneMode = useSeatDropStore((s) => s.droneMode);
+  const drillLevel = useSeatDropStore((s) => s.drillLevel);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
+  const selectSeatView = useSeatDropStore((s) => s.selectSeatView);
+  const pointerDownRef = useRef({ x: 0, y: 0 });
 
   const venue = getVenueById(activeVenueId);
   const themeMeta = SHOW_THEME_META[showTheme];
@@ -109,31 +119,8 @@ export function ShowVenueScene() {
     if (goalSoundEnabled) stadiumAudio.triggerShowPulse(showTheme);
   }, [showTheme, goalSoundEnabled]);
 
-  // Flanking Horseshoe Bowl Seats (240° wrapping around stage at -X)
-  const bowlSeats = useMemo(() => {
-    const out: Array<{ x: number; y: number; z: number; yaw: number; ang: number; tier: number }> = [];
-    const tiers = [
-      { id: 1, rows: 11, rx: 66, rz: 54, y: 2.2, dR: 1.05, dY: 0.62 },
-      { id: 2, rows: 10, rx: 81, rz: 67, y: 12.6, dR: 1.15, dY: 0.78 },
-    ];
-    for (const t of tiers) {
-      for (let r = 0; r < t.rows; r++) {
-        const rx = t.rx + r * t.dR;
-        const rz = t.rz + r * t.dR;
-        const y = t.y + r * t.dY;
-        const count = qualityMode === 'low' ? 78 : 104;
-        for (let i = 0; i < count; i++) {
-          const frac = i / (count - 1);
-          // Sweep from -115deg to +115deg (+X side facing stage at -X)
-          const ang = -Math.PI * 0.64 + frac * Math.PI * 1.28;
-          const x = Math.cos(ang) * rx;
-          const z = Math.sin(ang) * rz;
-          out.push({ x, y, z, yaw: Math.atan2(-56 - x, -z), ang, tier: t.id });
-        }
-      }
-    }
-    return out;
-  }, [qualityMode]);
+  // Shared deterministic horseshoe bowl seats (240° wrapping around stage at -X)
+  const bowlSeats = useMemo(() => buildShowSeatLayout(qualityMode), [qualityMode]);
 
   // GA Standing Pit crowd / wristband dots
   const pitDots = useMemo(() => {
@@ -280,8 +267,9 @@ export function ShowVenueScene() {
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);
 
-  // Camera presets
+  // Camera presets (skip while inside 360° Seat POV so presets never override POV)
   useEffect(() => {
+    if (useSeatDropStore.getState().drillLevel === 'pov') return;
     const pose = SHOW_CAM_POSES[showCamPreset];
     const controls = controlsRef.current;
     if (!controls) return;
@@ -441,8 +429,21 @@ export function ShowVenueScene() {
         )}
       </group>
 
-      {/* GA Standing Pit Floor Pad */}
-      <mesh rotation={[-Math.PI * 0.5, 0, 0]} position={[6, 0.04, 0]}>
+      {/* GA Standing Pit Floor Pad (clickable for exact standing-pit eye-level POV!) */}
+      <mesh
+        rotation={[-Math.PI * 0.5, 0, 0]}
+        position={[6, 0.04, 0]}
+        onPointerDown={(e) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onClick={(e) => {
+          if (useSeatDropStore.getState().drillLevel === 'pov') return;
+          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+          e.stopPropagation();
+          const zoneId = e.point.x < -6 ? 'frontrow' : 'gapit';
+          selectSeatView(getShowZoneSeatTarget(zoneId, activeVenueId, [e.point.x, 0.05, e.point.z]));
+        }}
+      >
         <planeGeometry args={[64, 62]} />
         <meshStandardMaterial color="#151128" roughness={0.8} />
       </mesh>
@@ -453,8 +454,19 @@ export function ShowVenueScene() {
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
 
-      {/* VIP Elevated Deck facing main stage */}
-      <group position={[48, 0, 0]}>
+      {/* VIP Elevated Deck facing main stage (clickable for VIP deck POV!) */}
+      <group
+        position={[48, 0, 0]}
+        onPointerDown={(e) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onClick={(e) => {
+          if (useSeatDropStore.getState().drillLevel === 'pov') return;
+          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+          e.stopPropagation();
+          selectSeatView(getShowZoneSeatTarget('vipdeck', activeVenueId));
+        }}
+      >
         <mesh position={[0, 4.2, 0]}>
           <boxGeometry args={[14, 8.4, 34]} />
           <meshStandardMaterial color="#1E1736" roughness={0.35} metalness={0.65} />
@@ -465,21 +477,35 @@ export function ShowVenueScene() {
         </mesh>
       </group>
 
-      {/* Flanking Horseshoe Seated Bowl (reactive to Wristbands & Flashlights) */}
+      {/* Flanking Horseshoe Seated Bowl (reactive to Wristbands & Flashlights; click-only raycast!) */}
       <instancedMesh
         ref={standsRef}
         key={`show-seats-${bowlSeats.length}`}
         args={[undefined, undefined, bowlSeats.length]}
         frustumCulled={false}
+        onPointerDown={(e) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onClick={(e) => {
+          if (useSeatDropStore.getState().drillLevel === 'pov') return;
+          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+          if (e.instanceId === undefined) return;
+          const seat = bowlSeats[e.instanceId];
+          if (!seat) return;
+          e.stopPropagation();
+          selectSeatView(showSeatToViewTarget(seat, activeVenueId));
+        }}
       >
         <boxGeometry args={[1.05, 0.65, 0.72]} />
         <meshBasicMaterial />
       </instancedMesh>
 
+      <SharedPovController target={activeSeatView} controlsRef={controlsRef} />
+
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        enabled={droneMode === 'off'}
+        enabled={droneMode === 'off' && drillLevel !== 'pov'}
         enableDamping
         dampingFactor={0.075}
         minDistance={5}

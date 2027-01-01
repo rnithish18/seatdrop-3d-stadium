@@ -108,6 +108,7 @@ export function TopBar() {
   const activeSectionKey = useSeatDropStore((s) => s.activeSectionKey);
   const activeRow = useSeatDropStore((s) => s.activeRow);
   const selectedSeatIndex = useSeatDropStore((s) => s.selectedSeatIndex);
+  const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
   const stepBack = useSeatDropStore((s) => s.stepBack);
   const goToBowl = useSeatDropStore((s) => s.goToBowl);
   const selectStand = useSeatDropStore((s) => s.selectStand);
@@ -150,7 +151,7 @@ export function TopBar() {
 
   const venue = getVenueById(activeVenueId);
   const seatRec = selectedSeatIndex !== null ? getSeatRecord(selectedSeatIndex) : null;
-  const canGoBack = activeMode === 'football' && drillLevel !== 'bowl';
+  const canGoBack = drillLevel !== 'bowl';
 
   return (
     <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:p-4">
@@ -419,6 +420,12 @@ export function TopBar() {
               <>
                 <ChevronRight className="w-3 h-3 text-white/30 shrink-0" />
                 <span className="text-pink px-1 whitespace-nowrap">S{seatRec.number}</span>
+              </>
+            )}
+            {activeMode !== 'football' && activeSeatView && (
+              <>
+                <ChevronRight className="w-3 h-3 text-white/30 shrink-0" />
+                <span className="text-pink px-1 whitespace-nowrap">{activeSeatView.label}</span>
               </>
             )}
           </nav>
