@@ -15,6 +15,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore, type CricketCamPreset } from '../store/useSeatDropStore';
 import { stadiumAudio } from '../utils/audio';
 import { registerViewCapturer } from '../utils/capture';
+import { useSafeGpuDispose } from '../utils/dispose';
 import { SharedPovController } from './SharedPovController';
 
 const CRICKET_CAM_POSES: Record<
@@ -230,6 +231,8 @@ export function CricketVenueScene() {
     return g;
   }, []);
 
+  useSafeGpuDispose([fieldTex, scoreTex, seatGeo]);
+
   // Shared deterministic 3-tier circular/oval bowl (~12,632 low-poly seat markers)
   const seatData = useMemo(() => buildCricketSeatLayout(qualityMode), [qualityMode]);
 
@@ -356,7 +359,10 @@ export function CricketVenueScene() {
         camera.updateProjectionMatrix();
       }
       camera.updateMatrixWorld();
-      return off.toDataURL('image/jpeg', 0.86);
+      const url = off.toDataURL('image/jpeg', 0.86);
+      off.width = 0;
+      off.height = 0;
+      return url;
     });
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);

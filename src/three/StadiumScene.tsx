@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import * as THREE from 'three';
 import { AppErrorBoundary, ArenaFallbackCard } from '../components/AppErrorBoundary';
 import { INSPECT_VIEWS } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
@@ -198,10 +199,16 @@ export function StadiumScene() {
   const modalPaused = useSeatDropStore(
     (s) => s.ticketModalOpen || s.exploreModalOpen || s.labsModalOpen || s.compareModalOpen,
   );
-  const [safeGlMode, setSafeGlMode] = useState(false);
+  // Attempt 0: safe default attributes (alpha: false, stencil: false, powerPreference: 'default')
+  // Attempt 1: single retry on a fresh <canvas> with minimal browser-default alpha: true
+  const [safeRetry, setSafeRetry] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [canvasError, setCanvasError] = useState<Error | null>(null);
+  const [isIntegratedGpu, setIsIntegratedGpu] = useState(false);
+  const creationErrorRef = useRef('');
+  const retryTimerRef = useRef<number | null>(null);
   const canvasCleanupRef = useRef<(() => void) | null>(null);
   const preset = LIGHTING_PRESETS[timeOfDay];
 
@@ -216,44 +223,92 @@ export function StadiumScene() {
   const fogNear = weatherPreset === 'mist' ? 140 : weatherPreset === 'rain' ? 220 : weatherPreset === 'haze' ? 190 : preset.fogNear;
   const fogFar = weatherPreset === 'mist' ? 480 : weatherPreset === 'rain' ? 680 : weatherPreset === 'haze' ? 620 : preset.fogFar;
 
-  const dpr: [number, number] = !safeGlMode && qualityMode === 'high' ? [1, 1.5] : [1, 1.0];
+  // Lower backbuffer VRAM on integrated GPUs (Intel UHD / Iris / Vega / mobile) & LOW mode
+  const dpr: [number, number] =
+    safeRetry || qualityMode === 'low' || isIntegratedGpu ? [1, 1.0] : [1, 1.25];
 
   useEffect(() => {
     return () => {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       canvasCleanupRef.current?.();
       canvasCleanupRef.current = null;
     };
   }, []);
 
+  const scheduleFreshCanvas = useCallback((nextSafeRetry: boolean) => {
+    if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+    setRetrying(true);
+    setCanvasError(null);
+    setContextLost(false);
+    setSafeRetry(nextSafeRetry);
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null;
+      setCanvasKey((k) => k + 1);
+      setRetrying(false);
+    }, 150);
+  }, []);
+
   const handleCanvasError = useCallback(
     (err: Error) => {
       const isWebGl = /webgl|context|shader|gl/i.test(err.message);
-      // Automatically fall back once to safe low-power WebGL flags before giving up
-      if (!safeGlMode && isWebGl) {
-        setSafeGlMode(true);
+      // Only ONE automatic retry on a fresh canvas using safe browser-default options
+      if (!safeRetry && isWebGl) {
         setQualityMode('low', false);
-        setCanvasKey((k) => k + 1);
+        scheduleFreshCanvas(true);
         return;
       }
       setCanvasError(err);
-      // Fade out LoadingScreen and skip the drone intro so the fallback card is immediately visible
       useSeatDropStore.getState().skipIntro();
       markReady();
     },
-    [safeGlMode, setQualityMode, markReady],
+    [safeRetry, setQualityMode, scheduleFreshCanvas, markReady],
   );
 
   const handleRetryCanvas = useCallback(() => {
-    setCanvasError(null);
-    setContextLost(false);
-    setSafeGlMode(true);
+    creationErrorRef.current = '';
     setQualityMode('low', false);
-    setCanvasKey((k) => k + 1);
-  }, [setQualityMode]);
+    scheduleFreshCanvas(true);
+  }, [setQualityMode, scheduleFreshCanvas]);
+
+  const createSafeGl = useCallback(
+    (rawCanvas: unknown) => {
+      const canvas = rawCanvas as HTMLCanvasElement;
+      creationErrorRef.current = '';
+      const onCreationError = (e: Event) => {
+        const msg = (e as WebGLContextEvent).statusMessage;
+        if (msg) creationErrorRef.current = msg;
+      };
+      canvas.addEventListener('webglcontextcreationerror', onCreationError, false);
+      try {
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          // Attempt 0 avoids backbuffer alpha; Attempt 1 matches default browser WebGL2 attributes
+          alpha: safeRetry,
+          antialias: false,
+          depth: true,
+          stencil: false,
+          powerPreference: 'default',
+          failIfMajorPerformanceCaveat: false,
+          preserveDrawingBuffer: false,
+        });
+        renderer.toneMappingExposure = 1.05;
+        return renderer;
+      } finally {
+        canvas.removeEventListener('webglcontextcreationerror', onCreationError, false);
+      }
+    },
+    [safeRetry],
+  );
 
   const handleCanvasCreated = useCallback(
-    ({ gl }: { gl: { domElement: HTMLCanvasElement; toneMappingExposure: number } }) => {
+    ({ gl }: { gl: THREE.WebGLRenderer }) => {
       gl.toneMappingExposure = 1.05;
+      const rendererName = detectGpuRenderer(gl);
+      setIsIntegratedGpu(/intel|uhd|iris|vega|mali|adreno|swiftshader/i.test(rendererName));
+
       canvasCleanupRef.current?.();
       const el = gl.domElement;
       const onLost = (e: Event) => {
@@ -280,8 +335,20 @@ export function StadiumScene() {
         <ArenaFallbackCard
           error={canvasError}
           isWebGl={isWebGl}
+          creationError={creationErrorRef.current}
+          attemptLabel={safeRetry ? '2/2 (safe default retry failed)' : '1/2'}
           onRetry={handleRetryCanvas}
         />
+      </div>
+    );
+  }
+
+  if (retrying) {
+    return (
+      <div className="absolute inset-0 w-full h-full bg-void flex items-center justify-center">
+        <span className="font-mono text-xs text-muted uppercase tracking-widest">
+          Starting fresh 3D canvas…
+        </span>
       </div>
     );
   }
@@ -289,7 +356,7 @@ export function StadiumScene() {
   return (
     <div className="absolute inset-0 w-full h-full">
       <AppErrorBoundary
-        key={`canvas-eb-${canvasKey}-${safeGlMode ? 'safe' : 'std'}`}
+        key={`canvas-eb-${canvasKey}`}
         scope="canvas"
         onError={handleCanvasError}
         fallback={() => null}
@@ -303,19 +370,7 @@ export function StadiumScene() {
             near: 0.5,
             far: 1850,
           }}
-          gl={
-            safeGlMode
-              ? {
-                  antialias: false,
-                  powerPreference: 'default',
-                  failIfMajorPerformanceCaveat: false,
-                }
-              : {
-                  antialias: qualityMode === 'high',
-                  powerPreference: 'high-performance',
-                  toneMappingExposure: 1.05,
-                }
-          }
+          gl={(defaults) => createSafeGl(defaults.canvas)}
           onCreated={handleCanvasCreated}
         >
           <color attach="background" args={[preset.bg]} />
@@ -350,11 +405,11 @@ export function StadiumScene() {
           <PerfReporter />
           <ReadySignal />
 
-          {!safeGlMode && bloomEnabled && qualityMode === 'high' && (
+          {!safeRetry && bloomEnabled && qualityMode === 'high' && (
             <EffectComposer multisampling={0}>
               <Bloom
                 mipmapBlur
-                resolutionScale={0.5}
+                resolutionScale={isIntegratedGpu ? 0.35 : 0.45}
                 luminanceThreshold={1.25}
                 intensity={0.44}
                 radius={0.5}
@@ -367,7 +422,7 @@ export function StadiumScene() {
       {contextLost && (
         <div
           role="alert"
-          className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-void/90"
+          className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-void/90"
         >
           <div className="glass-card rounded-3xl p-5 max-w-sm w-full border border-amber-300/45 text-center flex flex-col items-center gap-3">
             <span className="sticker-badge bg-amber-300 text-void text-[10px]">

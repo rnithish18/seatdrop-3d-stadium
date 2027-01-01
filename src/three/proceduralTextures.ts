@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { MATCH } from '../config/match';
 
 export function createPitchTexture(): THREE.CanvasTexture {
-  const w = 2048;
-  const h = 1024;
+  const w = 1024;
+  const h = 512;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -38,11 +38,11 @@ export function createPitchTexture(): THREE.CanvasTexture {
   }
 
   // Regulation grass grain noise
-  for (let i = 0; i < 6500; i++) {
+  for (let i = 0; i < 2800; i++) {
     const gx = Math.random() * fw + padX;
     const gy = Math.random() * fh + padY;
     ctx.fillStyle = Math.random() > 0.5 ? 'rgba(180,255,190,0.04)' : 'rgba(0,20,10,0.06)';
-    ctx.fillRect(gx, gy, 3, 2);
+    ctx.fillRect(gx, gy, 2, 1);
   }
 
   // Regulation white field lines
@@ -141,7 +141,7 @@ export function createPitchTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -234,7 +234,7 @@ export function createScoreboardTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   return tex;
 }
 
@@ -242,9 +242,10 @@ export function createRibbonTexture(): THREE.CanvasTexture {
   const w = 2048;
   const h = 128;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * 0.5;
+  canvas.height = h * 0.5;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(0.5, 0.5);
 
   const grad = ctx.createLinearGradient(0, 0, w, 0);
   grad.addColorStop(0, '#1B0C3C');

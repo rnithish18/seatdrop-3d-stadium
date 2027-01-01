@@ -15,6 +15,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore, type ShowCamPreset } from '../store/useSeatDropStore';
 import { stadiumAudio } from '../utils/audio';
 import { registerViewCapturer } from '../utils/capture';
+import { useSafeGpuDispose } from '../utils/dispose';
 import { SharedPovController } from './SharedPovController';
 
 const SHOW_CAM_POSES: Record<
@@ -109,6 +110,7 @@ export function ShowVenueScene() {
     () => createLedWallTexture(venue.eventTitle, showTheme),
     [venue.eventTitle, showTheme],
   );
+  useSafeGpuDispose([wallTex]);
 
   // Trigger brief audio synth chord on theme switch if user enabled sound
   const firstThemeRef = useRef(true);
@@ -264,7 +266,10 @@ export function ShowVenueScene() {
         camera.updateProjectionMatrix();
       }
       camera.updateMatrixWorld();
-      return off.toDataURL('image/jpeg', 0.86);
+      const url = off.toDataURL('image/jpeg', 0.86);
+      off.width = 0;
+      off.height = 0;
+      return url;
     });
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);

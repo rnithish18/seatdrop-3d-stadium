@@ -6,6 +6,7 @@ import { createSeededRng } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { buildSuperellipseRingGeometry } from './geometryBuilders';
 import { createSkylineWindowTexture } from './proceduralTextures';
+import { useSafeGpuDispose } from '../utils/dispose';
 
 const TREE_COUNT = 220;
 const BOLLARD_COUNT = 72;
@@ -64,9 +65,10 @@ export function Surroundings() {
   }, [preset, skyUniforms]);
 
   useEffect(() => {
-    // Keep procedural skyline texture alive across React 19 StrictMode dev remounts
     windowTex.needsUpdate = true;
   }, [windowTex]);
+
+  useSafeGpuDispose([windowTex, plazaGeo, walkwayGlowGeo]);
 
   useEffect(() => {
     const rng = createSeededRng(99104);

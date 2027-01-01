@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PARKING_SLOTS, TWIN_POIS } from '../data/matchday';
 import { useSeatDropStore } from '../store/useSeatDropStore';
+import { useSafeGpuDispose } from '../utils/dispose';
 
 /**
  * Batch 6 clickable 3D Digital Twin POI pins, parking approach route, and step-free accessible route.
@@ -54,6 +55,8 @@ export function DigitalTwinFX() {
     ]);
     return new THREE.TubeGeometry(curve, 36, 1.25, 6, false);
   }, [accessibleRouteActive]);
+
+  useSafeGpuDispose([parkingRouteGeo, accessibleRouteGeo]);
 
   useFrame(({ clock }) => {
     if (pinGroupRef.current && twinPinsVisible) {

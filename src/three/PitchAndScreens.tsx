@@ -13,6 +13,7 @@ import {
   createRibbonTexture,
   createScoreboardTexture,
 } from './proceduralTextures';
+import { useSafeGpuDispose } from '../utils/dispose';
 
 function GoalFrame({ x }: { x: number }) {
   const dir = x > 0 ? 1 : -1;
@@ -106,11 +107,20 @@ export function PitchAndScreens() {
   }, []);
 
   useEffect(() => {
-    // Re-upload texture safely if StrictMode cycled; do not prematurely dispose shared memo textures
     pitchTex.needsUpdate = true;
     scoreTex.needsUpdate = true;
     ribbonTex.needsUpdate = true;
   }, [pitchTex, scoreTex, ribbonTex]);
+
+  useSafeGpuDispose([
+    pitchTex,
+    scoreTex,
+    ribbonTex,
+    geos.bowlFloor,
+    geos.tier2Ribbon,
+    geos.tier3Ribbon,
+    geos.pitchRibbon,
+  ]);
 
   // Smooth LED ticker scrolling + Goal Mode flash
   useFrame(({ clock }, delta) => {

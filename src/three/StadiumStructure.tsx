@@ -13,6 +13,7 @@ import {
   buildTierConcreteGeometry,
 } from './geometryBuilders';
 import { createVipGlassTexture } from './proceduralTextures';
+import { useSafeGpuDispose } from '../utils/dispose';
 
 export function StadiumStructure() {
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
@@ -190,9 +191,28 @@ export function StadiumStructure() {
   const vipTexture = useMemo(() => createVipGlassTexture(), []);
 
   useEffect(() => {
-    // Keep procedural textures alive across React 19 StrictMode dev remounts
     vipTexture.needsUpdate = true;
   }, [vipTexture]);
+
+  useSafeGpuDispose([
+    vipTexture,
+    ...geometries.tierConcretes,
+    ...geometries.tierAisles,
+    geometries.pitWall,
+    geometries.vipFloor,
+    geometries.vipGlass,
+    geometries.vipRail,
+    geometries.outerShell,
+    geometries.outerBandLow,
+    geometries.outerBandHigh,
+    geometries.roofTop,
+    geometries.roofOuterEdge,
+    geometries.roofHalo,
+    geometries.roofHaloOuter,
+    geometries.roofOuterGlow,
+    geometries.ribGeo,
+    geometries.mullionGeo,
+  ]);
 
   // Populate architectural exterior ribs & VIP suite dividers
   useEffect(() => {

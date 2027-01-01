@@ -345,6 +345,8 @@ export function CameraRig() {
       const dh = src.height * scale;
       ctx.drawImage(src, (outW - dw) * 0.5, (outH - dh) * 0.5, dw, dh);
       const dataUrl = off.toDataURL('image/jpeg', 0.86);
+      off.width = 0;
+      off.height = 0;
 
       // Restore exact camera immediately
       camera.position.copy(prevPos);

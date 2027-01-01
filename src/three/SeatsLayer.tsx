@@ -16,6 +16,7 @@ import { getVenueById } from '../data/venues';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { buildLowPolySeatGeometry, buildLowQualitySeatGeometry } from './geometryBuilders';
+import { useSafeGpuDispose } from '../utils/dispose';
 
 const TIER_MAP = new Map(TIERS.map((t) => [t.id, t]));
 
@@ -300,10 +301,13 @@ function SeatBatch({
 export function SeatsLayer() {
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const dataset = useMemo(() => getSeatDataset(), []);
-  const hqSeatGeo = useMemo(() => buildLowPolySeatGeometry(), []);
-  const lowSeatGeo = useMemo(() => buildLowQualitySeatGeometry(), []);
-  const seatGeo = qualityMode === 'low' ? lowSeatGeo : hqSeatGeo;
+  // Allocate only the active seat geometry to lower GPU VRAM on integrated GPUs
+  const seatGeo = useMemo(
+    () => (qualityMode === 'low' ? buildLowQualitySeatGeometry() : buildLowPolySeatGeometry()),
+    [qualityMode],
+  );
   const mergedHulls = useMemo(() => buildMergedSectionHulls(dataset.sections), [dataset.sections]);
+  useSafeGpuDispose([seatGeo, mergedHulls.geo]);
   // O(1) lookup: blockIndex * 3 + (tierId - 1) -> section vibe color hex
   const vibeHexByMetric = useMemo(() => {
     const metrics = ['hype', 'chill', 'photos', 'budget'] as const;
