@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import { AppErrorBoundary, ArenaFallbackCard } from '../components/AppErrorBoundary';
 import { INSPECT_VIEWS } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
 import { getSeatDataset } from '../data/seats';
@@ -190,11 +191,18 @@ export function StadiumScene() {
   const activeMode = useSeatDropStore((s) => s.activeMode);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
   const bloomEnabled = useSeatDropStore((s) => s.bloomEnabled);
+  const setQualityMode = useSeatDropStore((s) => s.setQualityMode);
+  const markReady = useSeatDropStore((s) => s.markReady);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const weatherPreset = useSeatDropStore((s) => s.weatherPreset);
   const modalPaused = useSeatDropStore(
     (s) => s.ticketModalOpen || s.exploreModalOpen || s.labsModalOpen || s.compareModalOpen,
   );
+  const [safeGlMode, setSafeGlMode] = useState(false);
+  const [canvasKey, setCanvasKey] = useState(0);
+  const [contextLost, setContextLost] = useState(false);
+  const [canvasError, setCanvasError] = useState<Error | null>(null);
+  const canvasCleanupRef = useRef<(() => void) | null>(null);
   const preset = LIGHTING_PRESETS[timeOfDay];
 
   const fogColor =
@@ -208,69 +216,176 @@ export function StadiumScene() {
   const fogNear = weatherPreset === 'mist' ? 140 : weatherPreset === 'rain' ? 220 : weatherPreset === 'haze' ? 190 : preset.fogNear;
   const fogFar = weatherPreset === 'mist' ? 480 : weatherPreset === 'rain' ? 680 : weatherPreset === 'haze' ? 620 : preset.fogFar;
 
-  const dpr: [number, number] = qualityMode === 'high' ? [1, 1.5] : [1, 1.0];
+  const dpr: [number, number] = !safeGlMode && qualityMode === 'high' ? [1, 1.5] : [1, 1.0];
+
+  useEffect(() => {
+    return () => {
+      canvasCleanupRef.current?.();
+      canvasCleanupRef.current = null;
+    };
+  }, []);
+
+  const handleCanvasError = useCallback(
+    (err: Error) => {
+      const isWebGl = /webgl|context|shader|gl/i.test(err.message);
+      // Automatically fall back once to safe low-power WebGL flags before giving up
+      if (!safeGlMode && isWebGl) {
+        setSafeGlMode(true);
+        setQualityMode('low', false);
+        setCanvasKey((k) => k + 1);
+        return;
+      }
+      setCanvasError(err);
+      // Fade out LoadingScreen and skip the drone intro so the fallback card is immediately visible
+      useSeatDropStore.getState().skipIntro();
+      markReady();
+    },
+    [safeGlMode, setQualityMode, markReady],
+  );
+
+  const handleRetryCanvas = useCallback(() => {
+    setCanvasError(null);
+    setContextLost(false);
+    setSafeGlMode(true);
+    setQualityMode('low', false);
+    setCanvasKey((k) => k + 1);
+  }, [setQualityMode]);
+
+  const handleCanvasCreated = useCallback(
+    ({ gl }: { gl: { domElement: HTMLCanvasElement; toneMappingExposure: number } }) => {
+      gl.toneMappingExposure = 1.05;
+      canvasCleanupRef.current?.();
+      const el = gl.domElement;
+      const onLost = (e: Event) => {
+        e.preventDefault();
+        setContextLost(true);
+      };
+      const onRestored = () => {
+        setContextLost(false);
+      };
+      el.addEventListener('webglcontextlost', onLost, false);
+      el.addEventListener('webglcontextrestored', onRestored, false);
+      canvasCleanupRef.current = () => {
+        el.removeEventListener('webglcontextlost', onLost, false);
+        el.removeEventListener('webglcontextrestored', onRestored, false);
+      };
+    },
+    [],
+  );
+
+  if (canvasError) {
+    const isWebGl = /webgl|context|shader|gl/i.test(canvasError.message);
+    return (
+      <div className="absolute inset-0 w-full h-full">
+        <ArenaFallbackCard
+          error={canvasError}
+          isWebGl={isWebGl}
+          onRetry={handleRetryCanvas}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 w-full h-full">
-      <Canvas
-        frameloop={modalPaused ? 'demand' : 'always'}
-        dpr={dpr}
-        camera={{
-          position: INSPECT_VIEWS.above.position,
-          fov: INSPECT_VIEWS.above.fov,
-          near: 0.5,
-          far: 1850,
-        }}
-        gl={{
-          antialias: qualityMode === 'high',
-          powerPreference: 'high-performance',
-          toneMappingExposure: 1.05,
-        }}
+      <AppErrorBoundary
+        key={`canvas-eb-${canvasKey}-${safeGlMode ? 'safe' : 'std'}`}
+        scope="canvas"
+        onError={handleCanvasError}
+        fallback={() => null}
       >
-        <color attach="background" args={[preset.bg]} />
-        <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
+        <Canvas
+          frameloop={modalPaused ? 'demand' : 'always'}
+          dpr={dpr}
+          camera={{
+            position: INSPECT_VIEWS.above.position,
+            fov: INSPECT_VIEWS.above.fov,
+            near: 0.5,
+            far: 1850,
+          }}
+          gl={
+            safeGlMode
+              ? {
+                  antialias: false,
+                  powerPreference: 'default',
+                  failIfMajorPerformanceCaveat: false,
+                }
+              : {
+                  antialias: qualityMode === 'high',
+                  powerPreference: 'high-performance',
+                  toneMappingExposure: 1.05,
+                }
+          }
+          onCreated={handleCanvasCreated}
+        >
+          <color attach="background" args={[preset.bg]} />
+          <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
 
-        <LightingAndFX />
-        {activeMode === 'football' ? (
-          <>
-            <Surroundings />
-            <StadiumStructure />
-            <PitchAndScreens />
-            <FootballModeExtras />
-            <SeatsLayer />
-            <GoalModeFX />
-            <TestShotFX />
-            <CameraRig />
-          </>
-        ) : activeMode === 'cricket' ? (
+          <LightingAndFX />
+          {activeMode === 'football' ? (
+            <>
+              <Surroundings />
+              <StadiumStructure />
+              <PitchAndScreens />
+              <FootballModeExtras />
+              <SeatsLayer />
+              <GoalModeFX />
+              <TestShotFX />
+              <CameraRig />
+            </>
+          ) : activeMode === 'cricket' ? (
+            <Suspense fallback={null}>
+              <CricketVenueScene />
+            </Suspense>
+          ) : (
+            <Suspense fallback={null}>
+              <ShowVenueScene />
+            </Suspense>
+          )}
           <Suspense fallback={null}>
-            <CricketVenueScene />
+            <AtmosphereFX />
+            <DigitalTwinFX />
+            <DroneAndEntranceFX />
           </Suspense>
-        ) : (
-          <Suspense fallback={null}>
-            <ShowVenueScene />
-          </Suspense>
-        )}
-        <Suspense fallback={null}>
-          <AtmosphereFX />
-          <DigitalTwinFX />
-          <DroneAndEntranceFX />
-        </Suspense>
-        <PerfReporter />
-        <ReadySignal />
+          <PerfReporter />
+          <ReadySignal />
 
-        {bloomEnabled && qualityMode === 'high' && (
-          <EffectComposer multisampling={0}>
-            <Bloom
-              mipmapBlur
-              resolutionScale={0.5}
-              luminanceThreshold={1.25}
-              intensity={0.44}
-              radius={0.5}
-            />
-          </EffectComposer>
-        )}
-      </Canvas>
+          {!safeGlMode && bloomEnabled && qualityMode === 'high' && (
+            <EffectComposer multisampling={0}>
+              <Bloom
+                mipmapBlur
+                resolutionScale={0.5}
+                luminanceThreshold={1.25}
+                intensity={0.44}
+                radius={0.5}
+              />
+            </EffectComposer>
+          )}
+        </Canvas>
+      </AppErrorBoundary>
+
+      {contextLost && (
+        <div
+          role="alert"
+          className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-void/90"
+        >
+          <div className="glass-card rounded-3xl p-5 max-w-sm w-full border border-amber-300/45 text-center flex flex-col items-center gap-3">
+            <span className="sticker-badge bg-amber-300 text-void text-[10px]">
+              GPU CONTEXT PAUSED
+            </span>
+            <p className="text-xs text-muted leading-relaxed">
+              The 3D graphics context was temporarily dropped by your browser.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetryCanvas}
+              className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
+            >
+              Restore 3D View
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
