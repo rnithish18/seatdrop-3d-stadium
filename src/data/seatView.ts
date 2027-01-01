@@ -24,6 +24,30 @@ export const FOOTBALL_LOOK_AT: [number, number, number] = [0, 2.0, 0];
 export const CRICKET_LOOK_AT: [number, number, number] = [0, 1.5, 0];
 export const SHOW_STAGE_LOOK_AT: [number, number, number] = [-54, 10.5, 0];
 
+/** Fast nearest-seat resolver for seamless bowl hit-surfaces (shared by Cricket & Live Shows). */
+export function findNearestSeatByPoint<T extends { x: number; y: number; z: number }>(
+  seats: T[],
+  px: number,
+  py: number,
+  pz: number,
+): T | null {
+  if (seats.length === 0) return null;
+  let best: T | null = null;
+  let bestD2 = Infinity;
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    const dx = s.x - px;
+    const dy = (s.y - py) * 1.4;
+    const dz = s.z - pz;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = s;
+    }
+  }
+  return best;
+}
+
 /**
  * Shared Euler YXZ look-direction math for all three modes (Football, Cricket, Live Shows).
  * Local camera forward is (0, 0, -1).
@@ -368,9 +392,9 @@ export function getShowZoneSeatTarget(
       isSold: false,
       isStanding: true,
       zoneId: zone.id,
-      position: [-56, 2.8, 22],
+      position: [-52, 2.8, 28],
       eyeHeight: STANDING_EYE_HEIGHT,
-      lookAt: [-16, 4.5, 0],
+      lookAt: [-18, 5.5, 0],
       fov: 64,
     };
   }

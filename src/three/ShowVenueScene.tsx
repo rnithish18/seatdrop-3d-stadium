@@ -7,6 +7,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getVenueById, SHOW_THEME_META, type ShowTheme } from '../data/venues';
 import {
   buildShowSeatLayout,
+  findNearestSeatByPoint,
   getShowZoneSeatTarget,
   showSeatToViewTarget,
 } from '../data/seatView';
@@ -152,6 +153,7 @@ export function ShowVenueScene() {
         mesh.setMatrixAt(i, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
     setPerfStats({
       ...useSeatDropStore.getState().perfStats,
@@ -267,6 +269,14 @@ export function ShowVenueScene() {
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);
 
+  // Immediately cancel any camera-preset tween the moment the user enters 360° Seat POV
+  useEffect(() => {
+    if (drillLevel === 'pov') {
+      tweenRef.current?.kill();
+      tweenRef.current = null;
+    }
+  }, [drillLevel]);
+
   // Camera presets (skip while inside 360° Seat POV so presets never override POV)
   useEffect(() => {
     if (useSeatDropStore.getState().drillLevel === 'pov') return;
@@ -304,6 +314,11 @@ export function ShowVenueScene() {
       duration: 0.9,
       ease: 'power3.inOut',
       onUpdate: () => {
+        if (useSeatDropStore.getState().drillLevel === 'pov') {
+          tweenRef.current?.kill();
+          tweenRef.current = null;
+          return;
+        }
         camera.position.set(state.px, state.py, state.pz);
         controls.target.set(state.tx, state.ty, state.tz);
         if ('fov' in camera) {
@@ -323,8 +338,8 @@ export function ShowVenueScene() {
         <meshStandardMaterial color="#090812" roughness={0.9} metalness={0.12} />
       </mesh>
 
-      {/* Main Amphidome Outer Shell Ring */}
-      <mesh position={[0, 20, 0]} scale={[1.15, 1, 1]}>
+      {/* Main Amphidome Outer Shell Ring (non-blocking for seat raycasts) */}
+      <mesh position={[0, 20, 0]} scale={[1.15, 1, 1]} raycast={() => null}>
         <cylinderGeometry args={[92, 92, 40, 48, 1, true]} />
         <meshStandardMaterial color="#120E24" side={THREE.DoubleSide} roughness={0.7} />
       </mesh>
@@ -448,8 +463,8 @@ export function ShowVenueScene() {
         <meshStandardMaterial color="#151128" roughness={0.8} />
       </mesh>
 
-      {/* Instanced GA Pit Crowd + Glowing Wristbands */}
-      <instancedMesh ref={pitRef} args={[undefined, undefined, pitDots.length]}>
+      {/* Instanced GA Pit Crowd + Glowing Wristbands (non-blocking so clicks reach pit floor!) */}
+      <instancedMesh ref={pitRef} args={[undefined, undefined, pitDots.length]} raycast={() => null}>
         <sphereGeometry args={[0.52, 6, 6]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
@@ -477,28 +492,43 @@ export function ShowVenueScene() {
         </mesh>
       </group>
 
-      {/* Flanking Horseshoe Seated Bowl (reactive to Wristbands & Flashlights; click-only raycast!) */}
+      {/* Flanking Horseshoe Seated Bowl (reactive to Wristbands & Flashlights) */}
       <instancedMesh
         ref={standsRef}
         key={`show-seats-${bowlSeats.length}`}
         args={[undefined, undefined, bowlSeats.length]}
         frustumCulled={false}
-        onPointerDown={(e) => {
-          pointerDownRef.current = { x: e.clientX, y: e.clientY };
-        }}
-        onClick={(e) => {
-          if (useSeatDropStore.getState().drillLevel === 'pov') return;
-          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
-          if (e.instanceId === undefined) return;
-          const seat = bowlSeats[e.instanceId];
-          if (!seat) return;
-          e.stopPropagation();
-          selectSeatView(showSeatToViewTarget(seat, activeVenueId));
-        }}
+        raycast={() => null}
       >
         <boxGeometry args={[1.05, 0.65, 0.72]} />
         <meshBasicMaterial />
       </instancedMesh>
+
+      {/* Seamless invisible hit-surfaces covering both seated horseshoe tiers (zero gaps!) */}
+      {[
+        { rTop: 66, rBot: 54, h: 7.4, y: 5.5, sx: 1.2 },
+        { rTop: 79, rBot: 67, h: 8.6, y: 16.5, sx: 1.2 },
+      ].map((hit, idx) => (
+        <mesh
+          key={`show-hit-${idx}`}
+          position={[0, hit.y, 0]}
+          scale={[hit.sx, 1, 1]}
+          onPointerDown={(e) => {
+            pointerDownRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={(e) => {
+            if (useSeatDropStore.getState().drillLevel === 'pov') return;
+            if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+            const seat = findNearestSeatByPoint(bowlSeats, e.point.x, e.point.y, e.point.z);
+            if (!seat) return;
+            e.stopPropagation();
+            selectSeatView(showSeatToViewTarget(seat, activeVenueId));
+          }}
+        >
+          <cylinderGeometry args={[hit.rTop, hit.rBot, hit.h, 32, 1, true, -Math.PI * 0.14, Math.PI * 1.28]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
 
       <SharedPovController target={activeSeatView} controlsRef={controlsRef} />
 

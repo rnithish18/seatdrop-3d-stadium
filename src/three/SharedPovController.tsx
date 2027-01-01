@@ -125,6 +125,19 @@ export function SharedPovController({ target, controlsRef }: SharedPovController
     const el = gl.domElement;
     const onPointerDown = (e: PointerEvent) => {
       if (useSeatDropStore.getState().drillLevel !== 'pov') return;
+      // Interrupt entry tween immediately so dragging works from the very first frame
+      if (tweenRef.current) {
+        tweenRef.current.kill();
+        tweenRef.current = null;
+      }
+      if (!povRef.current.active) {
+        povEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+        povRef.current.yaw = povEuler.y;
+        povRef.current.pitch = THREE.MathUtils.clamp(povEuler.x, -0.68, 0.92);
+        povRef.current.targetYaw = povRef.current.yaw;
+        povRef.current.targetPitch = povRef.current.pitch;
+        povRef.current.active = true;
+      }
       povRef.current.dragging = true;
       povRef.current.lastX = e.clientX;
       povRef.current.lastY = e.clientY;
@@ -154,16 +167,18 @@ export function SharedPovController({ target, controlsRef }: SharedPovController
     el.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
       el.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [gl]);
+  }, [gl, camera, povEuler]);
 
   useFrame((_, delta) => {
     if (drillLevel !== 'pov' || !povRef.current.active || droneMode !== 'off') return;

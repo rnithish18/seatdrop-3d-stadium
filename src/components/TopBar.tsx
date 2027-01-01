@@ -416,7 +416,7 @@ export function TopBar() {
                 </button>
               </>
             )}
-            {seatRec && (
+            {activeMode === 'football' && seatRec && (
               <>
                 <ChevronRight className="w-3 h-3 text-white/30 shrink-0" />
                 <span className="text-pink px-1 whitespace-nowrap">S{seatRec.number}</span>

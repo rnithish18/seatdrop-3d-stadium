@@ -8,6 +8,7 @@ import { LIGHTING_PRESETS } from '../config/theme';
 import {
   buildCricketSeatLayout,
   cricketSeatToViewTarget,
+  findNearestSeatByPoint,
 } from '../data/seatView';
 import { getVenueById, type VenueRecord } from '../data/venues';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -280,6 +281,7 @@ export function CricketVenueScene() {
       mesh.setColorAt(i, tmp);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     setPerfStats({
       ...useSeatDropStore.getState().perfStats,
@@ -359,6 +361,14 @@ export function CricketVenueScene() {
     return () => registerViewCapturer(null);
   }, [camera, gl, scene]);
 
+  // Immediately cancel any camera-preset tween the moment the user enters 360° Seat POV
+  useEffect(() => {
+    if (drillLevel === 'pov') {
+      tweenRef.current?.kill();
+      tweenRef.current = null;
+    }
+  }, [drillLevel]);
+
   // Camera presets (skip while inside 360° Seat POV so presets never override POV)
   useEffect(() => {
     if (useSeatDropStore.getState().drillLevel === 'pov') return;
@@ -396,6 +406,11 @@ export function CricketVenueScene() {
       duration: 0.95,
       ease: 'power3.inOut',
       onUpdate: () => {
+        if (useSeatDropStore.getState().drillLevel === 'pov') {
+          tweenRef.current?.kill();
+          tweenRef.current = null;
+          return;
+        }
         camera.position.set(state.px, state.py, state.pz);
         controls.target.set(state.tx, state.ty, state.tz);
         if ('fov' in camera) {
@@ -498,7 +513,7 @@ export function CricketVenueScene() {
       <WicketSet z={-10.06} />
       <WicketSet z={10.06} />
 
-      {/* Outer Bowl Structural Shell & Tier Steps */}
+      {/* Outer Bowl Structural Shell & Tier Steps (non-blocking for seat raycasts) */}
       {[
         { rx: 81, rz: 75, h: 1.4, y: 0.7 },
         { rx: 102, rz: 95, h: 12.2, y: 7.4 },
@@ -509,6 +524,7 @@ export function CricketVenueScene() {
           key={`shell-${idx}`}
           position={[0, ring.y, 0]}
           scale={[ring.rx / ring.rz, 1, 1]}
+          raycast={() => null}
         >
           <cylinderGeometry args={[ring.rz, ring.rz, ring.h, 48, 1, true]} />
           <meshStandardMaterial
@@ -520,27 +536,43 @@ export function CricketVenueScene() {
         </mesh>
       ))}
 
-      {/* Massive Instanced Seat Bowl (single draw call; click-only raycast for seat view!) */}
+      {/* Massive Instanced Seat Bowl (single draw call) */}
       <instancedMesh
         ref={seatMeshRef}
         key={`cricket-seats-${seatData.length}`}
         args={[seatGeo, undefined, seatData.length]}
         frustumCulled={false}
-        onPointerDown={(e) => {
-          pointerDownRef.current = { x: e.clientX, y: e.clientY };
-        }}
-        onClick={(e) => {
-          if (useSeatDropStore.getState().drillLevel === 'pov') return;
-          if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
-          if (e.instanceId === undefined) return;
-          const seat = seatData[e.instanceId];
-          if (!seat) return;
-          e.stopPropagation();
-          selectSeatView(cricketSeatToViewTarget(seat, activeVenueId));
-        }}
+        raycast={() => null}
       >
         <meshStandardMaterial roughness={0.62} metalness={0.08} />
       </instancedMesh>
+
+      {/* Seamless invisible hit-surfaces covering all 3 tiers (zero gaps between seats!) */}
+      {[
+        { rTop: 93, rBot: 76, h: 9.2, y: 5.9, sx: 1.07 },
+        { rTop: 112, rBot: 96, h: 10.6, y: 18.8, sx: 1.07 },
+        { rTop: 130, rBot: 115, h: 11.2, y: 32.3, sx: 1.07 },
+      ].map((hit, idx) => (
+        <mesh
+          key={`hit-tier-${idx}`}
+          position={[0, hit.y, 0]}
+          scale={[hit.sx, 1, 1]}
+          onPointerDown={(e) => {
+            pointerDownRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={(e) => {
+            if (useSeatDropStore.getState().drillLevel === 'pov') return;
+            if (Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 7) return;
+            const seat = findNearestSeatByPoint(seatData, e.point.x, e.point.y, e.point.z);
+            if (!seat) return;
+            e.stopPropagation();
+            selectSeatView(cricketSeatToViewTarget(seat, activeVenueId));
+          }}
+        >
+          <cylinderGeometry args={[hit.rTop, hit.rBot, hit.h, 36, 1, true]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
 
       {/* Glowing Roof Halo Ring (LED Ring around mega-dome) */}
       <mesh
