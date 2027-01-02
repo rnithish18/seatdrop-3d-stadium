@@ -7,6 +7,7 @@ import {
   Copy,
   Check,
   Eye,
+  HelpCircle,
   Moon,
   Music,
   RefreshCw,
@@ -15,6 +16,8 @@ import {
   Ticket,
   Trophy,
   Users,
+  Volume2,
+  VolumeX,
   Sparkles,
 } from 'lucide-react';
 import { STANDS, type StandId } from '../config/stadiumConfig';
@@ -117,6 +120,9 @@ export function TwoDMode() {
   const setRenderMode = useSeatDropStore((s) => s.setRenderMode);
   const setStartupWebGlDiag = useSeatDropStore((s) => s.setStartupWebGlDiag);
   const setDiagnosticsModalOpen = useSeatDropStore((s) => s.setDiagnosticsModalOpen);
+  const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
+  const setGoalSoundEnabled = useSeatDropStore((s) => s.setGoalSoundEnabled);
+  const setTutorialOpen = useSeatDropStore((s) => s.setTutorialOpen);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedSquad, setCopiedSquad] = useState(false);
@@ -441,6 +447,28 @@ export function TwoDMode() {
           >
             <Activity className="w-3 h-3" />
             <span>Diagnostics</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGoalSoundEnabled(!goalSoundEnabled)}
+            title={goalSoundEnabled ? 'Mute sound' : 'Unmute sound'}
+            aria-label={goalSoundEnabled ? 'Mute sound' : 'Unmute sound'}
+            className={`rounded-full border border-white/15 bg-white/5 hover:bg-white/15 p-1.5 cursor-pointer transition ${
+              goalSoundEnabled ? 'text-lime' : 'text-pink'
+            }`}
+          >
+            {goalSoundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTutorialOpen(true)}
+            title="Open Tutorial & Feature Guide"
+            aria-label="Open tutorial and feature guide"
+            className="rounded-full border border-lime/45 bg-lime/15 hover:bg-lime hover:text-void text-lime p-1.5 cursor-pointer transition"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
           </button>
 
           <button

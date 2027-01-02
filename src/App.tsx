@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { DiagnosticsModal } from './components/AppErrorBoundary';
-import { IntroOverlay } from './components/IntroOverlay';
+import { EntryGateAndIntros } from './components/EntryGateAndIntros';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MiniMap } from './components/MiniMap';
 import { ModeWipeOverlay } from './components/ModeWipeOverlay';
@@ -9,10 +9,12 @@ import { SelectionHud } from './components/SelectionHud';
 import { SquadPanel } from './components/SquadPanel';
 import { TopBar } from './components/TopBar';
 import { TourHud } from './components/TourHud';
+import { TutorialGuide } from './components/TutorialGuide';
 import { VibePanel } from './components/VibePanel';
 import { VipCompareModal } from './components/VipCompareModal';
 import { parseSquadFromUrl } from './data/mockCheckout';
 import { THEME_PALETTES } from './data/atmosphere';
+import { stadiumAudio } from './utils/audio';
 import { attachGlobalMotionEffects } from './utils/motionFx';
 import { runPlainWebGlProbe } from './utils/webglProbe';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
@@ -156,6 +158,20 @@ export default function App() {
     return attachGlobalMotionEffects(() => useSeatDropStore.getState().qualityMode === 'low');
   }, []);
 
+  // Soft delegated UI click sound when audio is unlocked & enabled
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const btn = target.closest('button');
+      if (!btn || btn.disabled) return;
+      if (btn.getAttribute('aria-label') === 'Mute sound') return;
+      stadiumAudio.playUiClick();
+    };
+    window.addEventListener('click', onClick, { passive: true });
+    return () => window.removeEventListener('click', onClick);
+  }, []);
+
   const handleTry3dGlobal = () => {
     const diag = runPlainWebGlProbe();
     if (diag.plainWebGl2 === 'PASS') {
@@ -187,6 +203,8 @@ export default function App() {
           onClose={() => setDiagnosticsModalOpen(false)}
           onTry3d={handleTry3dGlobal}
         />
+        <TutorialGuide />
+        <EntryGateAndIntros />
       </main>
     );
   }
@@ -224,7 +242,6 @@ export default function App() {
       <DirectorBanner />
       <AutoLowToast />
       <ModeWipeOverlay />
-      <IntroOverlay />
       <LoadingScreen />
       <DiagnosticsModal
         open={diagnosticsModalOpen}
@@ -232,6 +249,8 @@ export default function App() {
         onClose={() => setDiagnosticsModalOpen(false)}
         onTry3d={handleTry3dGlobal}
       />
+      <TutorialGuide />
+      <EntryGateAndIntros />
     </main>
   );
 }

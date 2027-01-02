@@ -275,7 +275,7 @@ export function FunDrawer() {
           {/* Interactive Crowd Chants */}
           <div>
             <div className="text-[9px] font-mono uppercase text-muted mb-1">
-              Crowd Chants (sound {goalSoundEnabled ? 'ON' : 'OFF by default'})
+              Crowd Chants (sound {goalSoundEnabled ? 'ON' : 'Muted'})
             </div>
             <div className="flex flex-wrap gap-1">
               {chants.map((c) => (

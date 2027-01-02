@@ -6,6 +6,7 @@ import {
   Flame,
   Gauge,
   Glasses,
+  HelpCircle,
   Map as MapIcon,
   Moon,
   Play,
@@ -146,6 +147,7 @@ export function TopBar() {
   const toggleQualityMode = useSeatDropStore((s) => s.toggleQualityMode);
   const showDevStats = useSeatDropStore((s) => s.showDevStats);
   const toggleDevStats = useSeatDropStore((s) => s.toggleDevStats);
+  const setTutorialOpen = useSeatDropStore((s) => s.setTutorialOpen);
 
   if (drillLevel === 'intro') return null;
 
@@ -486,7 +488,7 @@ export function TopBar() {
             className={`glass-card rounded-full p-1.5 cursor-pointer transition ${
               goalSoundEnabled ? 'text-lime border-lime/40' : 'text-muted hover:text-ink'
             }`}
-            title={goalSoundEnabled ? 'Mute Goal Mode sound' : 'Unmute Goal Mode sound (off by default)'}
+            title={goalSoundEnabled ? 'Mute sound' : 'Unmute sound'}
             aria-label={goalSoundEnabled ? 'Mute sound' : 'Unmute sound'}
           >
             {goalSoundEnabled ? (
@@ -519,6 +521,16 @@ export function TopBar() {
           >
             <Activity className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Stats</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTutorialOpen(true)}
+            className="glass-card rounded-full p-1.5 text-lime hover:bg-lime hover:text-void border-lime/40 cursor-pointer transition"
+            title="Open Tutorial & Feature Guide (?)"
+            aria-label="Open tutorial and feature guide"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
           </button>
         </div>
 

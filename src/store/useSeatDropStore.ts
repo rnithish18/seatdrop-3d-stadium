@@ -30,6 +30,9 @@ import {
   detectStartupRenderMode,
   type WebGlDiagnostics,
 } from '../utils/webglProbe';
+import { loadSoundPreference, stadiumAudio } from '../utils/audio';
+
+export type ActiveIntroKind = 'none' | 'main' | 'football' | 'cricket' | 'show';
 
 export type QualityMode = 'high' | 'low';
 export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
@@ -374,6 +377,19 @@ interface SeatDropState {
   switchTo2dMode: (diag?: WebGlDiagnostics | null) => void;
   setStartupWebGlDiag: (diag: WebGlDiagnostics | null) => void;
   setDiagnosticsModalOpen: (open: boolean) => void;
+
+  // Entry gate, intros & tutorial
+  gateDismissed: boolean;
+  activeIntro: ActiveIntroKind;
+  introSeq: number;
+  tutorialOpen: boolean;
+  tutorialTab: 'tour' | 'guide';
+  dismissGate: (soundOn: boolean) => void;
+  playIntro: (kind: Exclude<ActiveIntroKind, 'none'>) => void;
+  skipActiveIntro: () => void;
+  finishIntro: () => void;
+  setTutorialOpen: (open: boolean) => void;
+  setTutorialTab: (tab: 'tour' | 'guide') => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -477,8 +493,13 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   familyMode: false,
   kidCount: 1,
   goalMode: false,
-  goalSoundEnabled: false, // Sound OFF by default
+  goalSoundEnabled: loadSoundPreference(), // ON by default for first-time visitors, persisted
   goalTriggerSeq: 0,
+  gateDismissed: false,
+  activeIntro: 'none',
+  introSeq: 0,
+  tutorialOpen: false,
+  tutorialTab: 'tour',
   testShotActive: false,
   testShotSeq: 0,
   testShotGoal: 'right',
@@ -952,7 +973,10 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
         goalTriggerSeq: next ? s.goalTriggerSeq + 1 : s.goalTriggerSeq,
       };
     }),
-  setGoalSoundEnabled: (goalSoundEnabled) => set({ goalSoundEnabled }),
+  setGoalSoundEnabled: (goalSoundEnabled) => {
+    stadiumAudio.setMuted(!goalSoundEnabled);
+    set({ goalSoundEnabled });
+  },
   fireTestShot: (goal) =>
     set((s) => ({
       testShotActive: true,
@@ -1019,6 +1043,16 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   setExploreModalOpen: (exploreModalOpen) => set({ exploreModalOpen }),
   selectVenue: (id) => {
     const venue = getVenueById(id);
+    const introKey = `seatdrop_mode_intro_${venue.mode}`;
+    let playModeIntro = false;
+    try {
+      if (get().gateDismissed && window.sessionStorage.getItem(introKey) !== '1') {
+        playModeIntro = true;
+        window.sessionStorage.setItem(introKey, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
     set((s) => {
       const nextStamps = s.funProgress.stamps.includes(venue.id)
         ? s.funProgress.stamps
@@ -1069,6 +1103,8 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       inspectOverride: null,
       modeWipeSeq: s.modeWipeSeq + 1,
       camSeq: s.camSeq + 1,
+      activeIntro: playModeIntro ? venue.mode : s.activeIntro,
+      introSeq: playModeIntro ? s.introSeq + 1 : s.introSeq,
       };
     });
   },
@@ -1405,4 +1441,65 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
 
   setStartupWebGlDiag: (startupWebGlDiag) => set({ startupWebGlDiag }),
   setDiagnosticsModalOpen: (diagnosticsModalOpen) => set({ diagnosticsModalOpen }),
+
+  dismissGate: (soundOn) => {
+    stadiumAudio.setMuted(!soundOn);
+    if (soundOn) stadiumAudio.unlock();
+    try {
+      window.sessionStorage.setItem('seatdrop_intro_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+    set((s) => ({
+      gateDismissed: true,
+      goalSoundEnabled: soundOn,
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+      activeIntro: 'main',
+      introSeq: s.introSeq + 1,
+    }));
+  },
+
+  playIntro: (kind) => {
+    if (get().goalSoundEnabled) stadiumAudio.unlock();
+    set((s) => ({
+      gateDismissed: true,
+      activeIntro: kind,
+      introSeq: s.introSeq + 1,
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+    }));
+  },
+
+  skipActiveIntro: () => {
+    const cur = get().activeIntro;
+    stadiumAudio.fadeOutAndStop(0.28);
+    if (cur === 'cricket' || cur === 'football' || cur === 'show') {
+      try {
+        window.sessionStorage.setItem(`seatdrop_mode_intro_${cur}`, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    set((s) => ({
+      activeIntro: 'none',
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+    }));
+  },
+
+  finishIntro: () => {
+    const cur = get().activeIntro;
+    if (cur === 'cricket' || cur === 'football' || cur === 'show') {
+      try {
+        window.sessionStorage.setItem(`seatdrop_mode_intro_${cur}`, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    set((s) => ({
+      activeIntro: 'none',
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+    }));
+  },
+
+  setTutorialOpen: (tutorialOpen) => set({ tutorialOpen }),
+  setTutorialTab: (tutorialTab) => set({ tutorialTab }),
 }));

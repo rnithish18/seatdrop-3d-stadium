@@ -116,25 +116,7 @@ export function detectStartupRenderMode(): {
   diagnostics: WebGlDiagnostics | null;
 } {
   if (typeof window === 'undefined') return { mode: '2d', diagnostics: null };
-  try {
-    const modeParam = new URLSearchParams(window.location.search).get('mode');
-    if (modeParam === '2d') {
-      return {
-        mode: '2d',
-        diagnostics: {
-          plainWebGl2: 'PASS',
-          plainWebGl1: 'SKIPPED',
-          probeCreationError: 'Opened directly in 2D mode (?mode=2d)',
-          canvasCreationError: 'None reported',
-          gpuRenderer: 'Skipped (?mode=2d)',
-          browser: detectBrowserLabel(navigator.userAgent || ''),
-          userAgent: navigator.userAgent || 'Unknown',
-        },
-      };
-    }
-  } catch {
-    // ignore URL parse issues
-  }
+  // Always try 3D first — never persist 2D mode or honor ?mode=2d URL overrides
   const diag = runPlainWebGlProbe();
   return {
     mode: diag.plainWebGl2 === 'PASS' ? '3d' : '2d',
