@@ -202,6 +202,7 @@ export function CricketVenueScene() {
   const setPerfStats = useSeatDropStore((s) => s.setPerfStats);
   const droneMode = useSeatDropStore((s) => s.droneMode);
   const drillLevel = useSeatDropStore((s) => s.drillLevel);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
   const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
   const selectSeatView = useSeatDropStore((s) => s.selectSeatView);
   const pointerDownRef = useRef({ x: 0, y: 0 });
@@ -369,15 +370,16 @@ export function CricketVenueScene() {
 
   // Immediately cancel any camera-preset tween the moment the user enters 360° Seat POV
   useEffect(() => {
-    if (drillLevel === 'pov') {
+    if (drillLevel === 'pov' || activeIntro !== 'none') {
       tweenRef.current?.kill();
       tweenRef.current = null;
     }
-  }, [drillLevel]);
+  }, [drillLevel, activeIntro]);
 
-  // Camera presets (skip while inside 360° Seat POV so presets never override POV)
+  // Camera presets (skip while inside 360° Seat POV or 3D intro so presets never override)
   useEffect(() => {
-    if (useSeatDropStore.getState().drillLevel === 'pov') return;
+    const st = useSeatDropStore.getState();
+    if (st.drillLevel === 'pov' || st.activeIntro !== 'none') return;
     const pose = CRICKET_CAM_POSES[cricketCamPreset];
     const controls = controlsRef.current;
     if (!controls) return;
@@ -787,7 +789,7 @@ export function CricketVenueScene() {
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        enabled={droneMode === 'off' && drillLevel !== 'pov'}
+        enabled={droneMode === 'off' && drillLevel !== 'pov' && activeIntro === 'none'}
         enableDamping
         dampingFactor={0.075}
         minDistance={6}

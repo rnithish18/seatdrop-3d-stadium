@@ -64,6 +64,7 @@ export function CameraRig() {
   const stopTour = useSeatDropStore((s) => s.stopTour);
   const skipIntro = useSeatDropStore((s) => s.skipIntro);
   const droneMode = useSeatDropStore((s) => s.droneMode);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
 
   const ds = useMemo(() => getSeatDataset(), []);
   const tweenRef = useRef<gsap.core.Timeline | gsap.core.Tween | null>(null);
@@ -428,9 +429,12 @@ export function CameraRig() {
     };
   }, [tourActive, camera, reducedMotion, setTourStopIndex]);
 
-  // Smooth GSAP camera move on every drill-down / view transition
+  // Smooth GSAP camera move on every drill-down / view transition (paused during 3D intros)
   useEffect(() => {
-    if (drillLevel === 'intro' || tourActive) return;
+    if (drillLevel === 'intro' || tourActive || activeIntro !== 'none') {
+      if (activeIntro !== 'none') tweenRef.current?.kill();
+      return;
+    }
     const controls = controlsRef.current;
     const targetPose = getTargetPose();
 
@@ -539,7 +543,7 @@ export function CameraRig() {
         controls.update();
       },
     });
-  }, [camSeq, drillLevel, selectedSeatIndex, camera, ds, getTargetPose, reducedMotion]);
+  }, [camSeq, drillLevel, selectedSeatIndex, camera, ds, getTargetPose, reducedMotion, activeIntro, tourActive]);
 
   // Cancel GSAP tween immediately on user drag/zoom
   useEffect(() => {
@@ -639,7 +643,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      enabled={drillLevel !== 'pov' && droneMode === 'off'}
+      enabled={drillLevel !== 'pov' && droneMode === 'off' && activeIntro === 'none'}
       enableDamping
       dampingFactor={0.075}
       minDistance={3}

@@ -66,6 +66,7 @@ export function MiniMap() {
   const activeSectionKey = useSeatDropStore((s) => s.activeSectionKey);
   const hoveredSectionKey = useSeatDropStore((s) => s.hoveredSectionKey);
   const qualityMode = useSeatDropStore((s) => s.qualityMode);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
 
   const toggleMinimap = useSeatDropStore((s) => s.toggleMinimap);
   const setMinimapOpen = useSeatDropStore((s) => s.setMinimapOpen);
@@ -109,7 +110,7 @@ export function MiniMap() {
     });
   }, [ds, minimapTier]);
 
-  if (drillLevel === 'intro') return null;
+  if (drillLevel === 'intro' || activeIntro !== 'none') return null;
 
   if (!minimapOpen) {
     return (

@@ -10,6 +10,10 @@ export function EntryGateAndIntros() {
   const gateDismissed = useSeatDropStore((s) => s.gateDismissed);
   const activeIntro = useSeatDropStore((s) => s.activeIntro);
   const introSeq = useSeatDropStore((s) => s.introSeq);
+  const renderMode = useSeatDropStore((s) => s.renderMode);
+  const introPhaseLabel = useSeatDropStore((s) => s.introPhaseLabel);
+  const mainIntroPortalsReady = useSeatDropStore((s) => s.mainIntroPortalsReady);
+  const selectIntroPortal = useSeatDropStore((s) => s.selectIntroPortal);
   const goalSoundEnabled = useSeatDropStore((s) => s.goalSoundEnabled);
   const setGoalSoundEnabled = useSeatDropStore((s) => s.setGoalSoundEnabled);
   const dismissGate = useSeatDropStore((s) => s.dismissGate);
@@ -23,9 +27,9 @@ export function EntryGateAndIntros() {
   const [wordCount, setWordCount] = useState(0);
   const [modeStep, setModeStep] = useState(0);
 
-  // Schedule Main Intro (under 8s: ~5.7s animation -> 3 interactive mode cards)
+  // Schedule Main Intro (2D CSS/SVG fallback only — 3D uses CinematicIntros3D!)
   useEffect(() => {
-    if (!gateDismissed || activeIntro !== 'main') return;
+    if (!gateDismissed || activeIntro !== 'main' || renderMode === '3d') return;
     stadiumAudio.stopAll();
     if (reducedMotion) {
       setMainPhase('modes');
@@ -98,9 +102,9 @@ export function EntryGateAndIntros() {
     };
   }, [gateDismissed, activeIntro, introSeq, reducedMotion]);
 
-  // Schedule Mode Intros (all under 5s, skippable & replayable)
+  // Schedule Mode Intros (2D CSS/SVG fallback only — 3D uses CinematicIntros3D!)
   useEffect(() => {
-    if (!gateDismissed) return;
+    if (!gateDismissed || renderMode === '3d') return;
     if (activeIntro !== 'cricket' && activeIntro !== 'football' && activeIntro !== 'show') return;
     stadiumAudio.stopAll();
     setModeStep(0);
@@ -272,7 +276,60 @@ export function EntryGateAndIntros() {
     </div>
   );
 
-  // MAIN INTRO (Heartbeat -> Floodlights -> Ticket tears open -> Word hits -> 3 Mode Cards)
+  // 3D Mode: keep viewport transparent so live CinematicIntros3D plays unobstructed!
+  if (renderMode === '3d') {
+    return (
+      <div
+        role="dialog"
+        aria-label={`SEATDROP 3D ${activeIntro} intro`}
+        className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-between p-4 sm:p-6"
+      >
+        <div className="flex items-center justify-between w-full max-w-5xl">
+          <span className="sticker-badge bg-pink text-ink text-[9px] sm:text-[10px]">
+            {introPhaseLabel || (activeIntro === 'main' ? 'THE DROP' : activeIntro.toUpperCase())}
+          </span>
+          {MuteAndSkip}
+        </div>
+
+        {activeIntro === 'main' && mainIntroPortalsReady ? (
+          <div className="pointer-events-auto flex flex-col items-center gap-3 w-full max-w-2xl mb-3">
+            <div className="font-mono text-[10px] sm:text-xs text-lime uppercase tracking-[0.2em]">
+              Pick a portal to fly in
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full">
+              {[
+                { id: 'motera-titan-dome' as const, label: 'Cricket', color: '#C6FF00', Icon: Trophy },
+                { id: 'pulse-arena' as const, label: 'Football', color: '#8B5CF6', Icon: Sparkles },
+                { id: 'pulse-live-amphidome' as const, label: 'Shows', color: '#FF2E93', Icon: Music },
+              ].map(({ id, label, color, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    stadiumAudio.playUiClick();
+                    selectIntroPortal(id);
+                  }}
+                  className="rounded-2xl bg-black/75 border hover:brightness-125 px-3 py-2.5 sm:py-3 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition"
+                  style={{ borderColor: color }}
+                >
+                  <Icon className="w-4 h-4 shrink-0" style={{ color }} />
+                  <span className="font-display-tight text-lg sm:text-2xl text-ink leading-none">
+                    {label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-[10px] font-mono text-ink/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+            Press Esc or Skip anytime
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // MAIN INTRO (2D Fallback: Heartbeat -> Floodlights -> Ticket tears open -> Word hits -> 3 Mode Cards)
   if (activeIntro === 'main') {
     return (
       <div

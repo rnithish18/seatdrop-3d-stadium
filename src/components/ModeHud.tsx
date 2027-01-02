@@ -152,6 +152,7 @@ export function ModeHud() {
   const selectVenueZone = useSeatDropStore((s) => s.selectVenueZone);
   const activeSeatView = useSeatDropStore((s) => s.activeSeatView);
   const enterSeatViewPov = useSeatDropStore((s) => s.enterSeatViewPov);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
 
   const [footballOpen, setFootballOpen] = useState(false);
   const [dropCount, setDropCount] = useState<number | null>(null);
@@ -170,7 +171,7 @@ export function ModeHud() {
     return () => window.clearTimeout(t);
   }, [dropCount]);
 
-  if (drillLevel === 'intro') return null;
+  if (drillLevel === 'intro' || activeIntro !== 'none') return null;
 
   const venue = getVenueById(activeVenueId);
   const selectedZone =

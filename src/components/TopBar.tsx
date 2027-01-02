@@ -148,8 +148,9 @@ export function TopBar() {
   const showDevStats = useSeatDropStore((s) => s.showDevStats);
   const toggleDevStats = useSeatDropStore((s) => s.toggleDevStats);
   const setTutorialOpen = useSeatDropStore((s) => s.setTutorialOpen);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
 
-  if (drillLevel === 'intro') return null;
+  if (drillLevel === 'intro' || activeIntro !== 'none') return null;
 
   const venue = getVenueById(activeVenueId);
   const seatRec = selectedSeatIndex !== null ? getSeatRecord(selectedSeatIndex) : null;

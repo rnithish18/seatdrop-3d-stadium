@@ -36,8 +36,9 @@ export function SelectionHud() {
   const funDrawerOpen = useSeatDropStore((s) => s.funDrawerOpen);
   const matchdayDrawerOpen = useSeatDropStore((s) => s.matchdayDrawerOpen);
   const godModeOpen = useSeatDropStore((s) => s.godModeOpen);
+  const activeIntro = useSeatDropStore((s) => s.activeIntro);
 
-  if (drillLevel === 'intro' || drillLevel === 'pov') return null;
+  if (drillLevel === 'intro' || drillLevel === 'pov' || activeIntro !== 'none') return null;
 
   // On small phones, let the opened Mini-Map or Vibe/Squad/Smart/Fun/Twin/God drawer take center stage without overlap
   const mobileHiddenCls =

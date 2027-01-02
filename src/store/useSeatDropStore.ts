@@ -382,10 +382,16 @@ interface SeatDropState {
   gateDismissed: boolean;
   activeIntro: ActiveIntroKind;
   introSeq: number;
+  introPhaseLabel: string;
+  mainIntroPortalsReady: boolean;
+  portalTargetVenueId: VenueId | null;
   tutorialOpen: boolean;
   tutorialTab: 'tour' | 'guide';
   dismissGate: (soundOn: boolean) => void;
   playIntro: (kind: Exclude<ActiveIntroKind, 'none'>) => void;
+  setIntroUiState: (patch: { introPhaseLabel?: string; mainIntroPortalsReady?: boolean }) => void;
+  selectIntroPortal: (venueId: VenueId) => void;
+  clearIntroPortal: () => void;
   skipActiveIntro: () => void;
   finishIntro: () => void;
   setTutorialOpen: (open: boolean) => void;
@@ -498,6 +504,9 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   gateDismissed: false,
   activeIntro: 'none',
   introSeq: 0,
+  introPhaseLabel: '',
+  mainIntroPortalsReady: false,
+  portalTargetVenueId: null,
   tutorialOpen: false,
   tutorialTab: 'tour',
   testShotActive: false,
@@ -1456,6 +1465,9 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
       drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
       activeIntro: 'main',
       introSeq: s.introSeq + 1,
+      introPhaseLabel: 'THE DROP',
+      mainIntroPortalsReady: false,
+      portalTargetVenueId: null,
     }));
   },
 
@@ -1463,11 +1475,41 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     if (get().goalSoundEnabled) stadiumAudio.unlock();
     set((s) => ({
       gateDismissed: true,
+      activeMode: kind === 'main' ? 'football' : kind,
+      activeVenueId:
+        kind === 'main'
+          ? 'pulse-arena'
+          : kind === 'cricket' && s.activeMode !== 'cricket'
+            ? 'motera-titan-dome'
+            : kind === 'football' && s.activeMode !== 'football'
+              ? 'pulse-arena'
+              : kind === 'show' && s.activeMode !== 'show'
+                ? 'pulse-live-amphidome'
+                : s.activeVenueId,
       activeIntro: kind,
       introSeq: s.introSeq + 1,
+      introPhaseLabel:
+        kind === 'main'
+          ? 'THE DROP'
+          : kind === 'cricket'
+            ? 'CRICKET • SIX'
+            : kind === 'football'
+              ? 'FOOTBALL • FREE KICK'
+              : 'LIVE SHOW • DROP',
+      mainIntroPortalsReady: false,
+      portalTargetVenueId: null,
       drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
     }));
   },
+
+  setIntroUiState: (patch) =>
+    set((s) => ({
+      introPhaseLabel: patch.introPhaseLabel ?? s.introPhaseLabel,
+      mainIntroPortalsReady: patch.mainIntroPortalsReady ?? s.mainIntroPortalsReady,
+    })),
+
+  selectIntroPortal: (venueId) => set({ portalTargetVenueId: venueId, mainIntroPortalsReady: false }),
+  clearIntroPortal: () => set({ portalTargetVenueId: null }),
 
   skipActiveIntro: () => {
     const cur = get().activeIntro;
@@ -1481,7 +1523,13 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     }
     set((s) => ({
       activeIntro: 'none',
+      introPhaseLabel: '',
+      mainIntroPortalsReady: false,
+      portalTargetVenueId: null,
       drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+      camSeq: s.camSeq + 1,
+      cricketCamSeq: cur === 'cricket' ? s.cricketCamSeq + 1 : s.cricketCamSeq,
+      showCamSeq: cur === 'show' ? s.showCamSeq + 1 : s.showCamSeq,
     }));
   },
 
@@ -1496,7 +1544,13 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     }
     set((s) => ({
       activeIntro: 'none',
+      introPhaseLabel: '',
+      mainIntroPortalsReady: false,
+      portalTargetVenueId: null,
       drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+      camSeq: s.camSeq + 1,
+      cricketCamSeq: cur === 'cricket' ? s.cricketCamSeq + 1 : s.cricketCamSeq,
+      showCamSeq: cur === 'show' ? s.showCamSeq + 1 : s.showCamSeq,
     }));
   },
 

@@ -9,6 +9,7 @@ import { LIGHTING_PRESETS } from '../config/theme';
 import { getSeatDataset } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { CameraRig } from './CameraRig';
+import { CinematicIntros3D } from './CinematicIntros3D';
 import { FootballModeExtras } from './FootballModeExtras';
 import { GoalModeFX } from './GoalModeFX';
 import { LightingAndFX } from './LightingAndFX';
@@ -411,6 +412,7 @@ export function StadiumScene() {
           </Suspense>
           <PerfReporter />
           <ReadySignal />
+          <CinematicIntros3D />
 
           {!safeRetry && bloomEnabled && qualityMode === 'high' && (
             <EffectComposer multisampling={0}>
