@@ -11,7 +11,7 @@ import {
   VIP_UPGRADE_DELTA_INR,
   useSeatDropStore,
 } from '../store/useSeatDropStore';
-import { VIP_SKYBOX_POSE } from '../three/CameraRig';
+import { VIP_SKYBOX_POSE } from '../config/stadiumConfig';
 import { captureViewSnapshot } from '../utils/capture';
 import { generateStoryCardDataUrl, triggerPngDownload } from '../utils/storyCard';
 import { HolographicTicket } from './HolographicTicket';
@@ -30,6 +30,7 @@ export function CheckoutModal() {
   const seatPovSnapshot = useSeatDropStore((s) => s.seatPovSnapshot);
   const vipPovSnapshot = useSeatDropStore((s) => s.vipPovSnapshot);
   const openVipCompare = useSeatDropStore((s) => s.openVipCompare);
+  const renderMode = useSeatDropStore((s) => s.renderMode);
   const activeMode = useSeatDropStore((s) => s.activeMode);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const selectedZoneId = useSeatDropStore((s) => s.selectedZoneId);
@@ -273,7 +274,7 @@ export function CheckoutModal() {
               <span>Save Collectible</span>
             </button>
 
-            {activeMode === 'football' && !isVipUpgraded && (
+            {renderMode === '3d' && activeMode === 'football' && !isVipUpgraded && (
               <button
                 type="button"
                 onClick={handleVipClick}

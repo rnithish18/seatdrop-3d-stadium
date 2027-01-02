@@ -19,6 +19,7 @@ export function ExploreModal() {
   const setOpen = useSeatDropStore((s) => s.setExploreModalOpen);
   const activeVenueId = useSeatDropStore((s) => s.activeVenueId);
   const selectVenue = useSeatDropStore((s) => s.selectVenue);
+  const renderMode = useSeatDropStore((s) => s.renderMode);
 
   const [modeFilter, setModeFilter] = useState<'all' | EventMode>('all');
   const [cityFilter, setCityFilter] = useState<'All' | IndianCity>('All');
@@ -251,7 +252,13 @@ export function ExploreModal() {
                       onClick={() => selectVenue(venue.id)}
                       className="rounded-xl bg-lime hover:brightness-110 text-void font-mono text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 cursor-pointer transition shrink-0"
                     >
-                      {isCurrent ? 'Resume 3D' : 'Enter 3D Venue'}
+                      {isCurrent
+                        ? renderMode === '2d'
+                          ? 'Resume 2D'
+                          : 'Resume 3D'
+                        : renderMode === '2d'
+                          ? 'Enter 2D Venue'
+                          : 'Enter 3D Venue'}
                     </button>
                   </div>
                 </article>

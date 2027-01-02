@@ -2,8 +2,8 @@ import { ArrowLeft, Crosshair, Crown, Eye, Move, Sun, Ticket, Zap } from 'lucide
 import { COPY } from '../config/match';
 import { STATUS_SOLD, formatInr, getSeatRecord } from '../data/seats';
 import { useSeatDropStore } from '../store/useSeatDropStore';
-import { VIP_SKYBOX_POSE } from '../three/CameraRig';
-import { computeSightlineEstimates } from '../three/TestShotFX';
+import { VIP_SKYBOX_POSE } from '../config/stadiumConfig';
+import { computeSightlineEstimates } from '../utils/sightlines';
 import { captureViewSnapshot } from '../utils/capture';
 
 export function PovControls() {

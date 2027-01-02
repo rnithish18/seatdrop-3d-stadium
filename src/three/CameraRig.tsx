@@ -4,18 +4,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import gsap from 'gsap';
-import { INSPECT_VIEWS, VIP_RING } from '../config/stadiumConfig';
+import { INSPECT_VIEWS, VIP_SKYBOX_POSE } from '../config/stadiumConfig';
 import { getSeatDataset } from '../data/seats';
 import { computePovYawPitch, FOOTBALL_LOOK_AT, SEATED_EYE_HEIGHT } from '../data/seatView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSeatDropStore } from '../store/useSeatDropStore';
 import { registerViewCapturer } from '../utils/capture';
 
-export const VIP_SKYBOX_POSE = {
-  position: [0, VIP_RING.floorY + 2.15, VIP_RING.innerRz - 0.8] as [number, number, number],
-  target: [0, 2.2, -12] as [number, number, number],
-  fov: 60,
-};
+export { VIP_SKYBOX_POSE };
 
 const TOUR_KEYFRAMES: Array<{
   position: [number, number, number];

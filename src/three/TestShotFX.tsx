@@ -2,83 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PITCH } from '../config/stadiumConfig';
-import { LIGHTING_PRESETS, type TimeOfDay } from '../config/theme';
-import type { SeatRecord } from '../data/seats';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { useSeatDropStore, type GoalTargetSide } from '../store/useSeatDropStore';
-
-export interface SightlineEstimates {
-  distanceMetersEst: number;
-  elevationDegEst: number;
-  offCenterDegEst: number;
-  sunGlareLabel: string;
-  sunGlareLevel: 'none' | 'low' | 'mid' | 'high';
-}
-
-export function computeSightlineEstimates(
-  seat: SeatRecord,
-  goalSide: GoalTargetSide,
-  timeOfDay: TimeOfDay,
-): SightlineEstimates {
-  const gx = goalSide === 'right' ? PITCH.length * 0.5 : -PITCH.length * 0.5;
-  const eyeY = seat.y + 1.18;
-  const dx = gx - seat.x;
-  const dy = 1.2 - eyeY;
-  const dz = -seat.z;
-
-  const horiz = Math.hypot(dx, dz);
-  const dist3d = Math.hypot(dx, dy, dz);
-  const elev = Math.abs((Math.atan2(dy, horiz) * 180) / Math.PI);
-
-  // Angle between pitch centerline (to 0,0) and target goal direction
-  const toCenterLen = Math.hypot(-seat.x, -seat.z) || 1;
-  const dotGoal = (dx * -seat.x + dz * -seat.z) / ((horiz || 1) * toCenterLen);
-  const offCenter = Math.round((Math.acos(THREE.MathUtils.clamp(dotGoal, -1, 1)) * 180) / Math.PI);
-
-  // Estimated sun glare from LIGHTING_PRESETS directional sun position
-  if (timeOfDay === 'night') {
-    return {
-      distanceMetersEst: Math.round(dist3d),
-      elevationDegEst: Math.round(elev),
-      offCenterDegEst: offCenter,
-      sunGlareLabel: 'None (Night, est.)',
-      sunGlareLevel: 'none',
-    };
-  }
-
-  const sunPos = LIGHTING_PRESETS[timeOfDay].keyPos;
-  const sunVec = new THREE.Vector3(...sunPos).normalize();
-  const viewVec = new THREE.Vector3(dx, 0, dz).normalize();
-  const align = viewVec.dot(new THREE.Vector3(sunVec.x, 0, sunVec.z).normalize());
-  const lowSunFactor = 1 - Math.min(1, sunVec.y / 0.85);
-  const glareScore = Math.max(0, align) * (0.45 + 0.55 * lowSunFactor);
-
-  if (glareScore > 0.62) {
-    return {
-      distanceMetersEst: Math.round(dist3d),
-      elevationDegEst: Math.round(elev),
-      offCenterDegEst: offCenter,
-      sunGlareLabel: 'High — sun ahead (est.)',
-      sunGlareLevel: 'high',
-    };
-  }
-  if (glareScore > 0.32) {
-    return {
-      distanceMetersEst: Math.round(dist3d),
-      elevationDegEst: Math.round(elev),
-      offCenterDegEst: offCenter,
-      sunGlareLabel: 'Moderate side glare (est.)',
-      sunGlareLevel: 'mid',
-    };
-  }
-  return {
-    distanceMetersEst: Math.round(dist3d),
-    elevationDegEst: Math.round(elev),
-    offCenterDegEst: offCenter,
-    sunGlareLabel: 'Low (est.)',
-    sunGlareLevel: 'low',
-  };
-}
+import { useSeatDropStore } from '../store/useSeatDropStore';
+export { computeSightlineEstimates, type SightlineEstimates } from '../utils/sightlines';
 
 export function TestShotFX() {
   const drillLevel = useSeatDropStore((s) => s.drillLevel);

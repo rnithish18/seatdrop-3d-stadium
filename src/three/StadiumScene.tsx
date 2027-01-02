@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { AppErrorBoundary, ArenaFallbackCard } from '../components/AppErrorBoundary';
+import { runPlainWebGlProbe } from '../utils/webglProbe';
 import { INSPECT_VIEWS } from '../config/stadiumConfig';
 import { LIGHTING_PRESETS } from '../config/theme';
 import { getSeatDataset } from '../data/seats';
@@ -194,6 +195,7 @@ export function StadiumScene() {
   const bloomEnabled = useSeatDropStore((s) => s.bloomEnabled);
   const setQualityMode = useSeatDropStore((s) => s.setQualityMode);
   const markReady = useSeatDropStore((s) => s.markReady);
+  const switchTo2dMode = useSeatDropStore((s) => s.switchTo2dMode);
   const timeOfDay = useSeatDropStore((s) => s.timeOfDay);
   const weatherPreset = useSeatDropStore((s) => s.weatherPreset);
   const modalPaused = useSeatDropStore(
@@ -260,11 +262,15 @@ export function StadiumScene() {
         scheduleFreshCanvas(true);
         return;
       }
+      if (isWebGl) {
+        switchTo2dMode(runPlainWebGlProbe(creationErrorRef.current || err.message));
+        return;
+      }
       setCanvasError(err);
       useSeatDropStore.getState().skipIntro();
       markReady();
     },
-    [safeRetry, setQualityMode, scheduleFreshCanvas, markReady],
+    [safeRetry, setQualityMode, scheduleFreshCanvas, switchTo2dMode, markReady],
   );
 
   const handleRetryCanvas = useCallback(() => {
@@ -338,6 +344,7 @@ export function StadiumScene() {
           creationError={creationErrorRef.current}
           attemptLabel={safeRetry ? '2/2 (safe default retry failed)' : '1/2'}
           onRetry={handleRetryCanvas}
+          onUse2d={() => switchTo2dMode(runPlainWebGlProbe(creationErrorRef.current || canvasError.message))}
         />
       </div>
     );
@@ -429,15 +436,24 @@ export function StadiumScene() {
               GPU CONTEXT PAUSED
             </span>
             <p className="text-xs text-muted leading-relaxed">
-              The 3D graphics context was temporarily dropped by your browser.
+              The 3D graphics context was dropped by your browser. You can switch to 2D Mode without losing your selected seat.
             </p>
-            <button
-              type="button"
-              onClick={handleRetryCanvas}
-              className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
-            >
-              Restore 3D View
-            </button>
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => switchTo2dMode(runPlainWebGlProbe('WebGL context lost mid-session'))}
+                className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
+              >
+                Switch to 2D Mode
+              </button>
+              <button
+                type="button"
+                onClick={handleRetryCanvas}
+                className="rounded-full bg-white/10 hover:bg-white/20 text-ink px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
+              >
+                Restore 3D View
+              </button>
+            </div>
           </div>
         </div>
       )}

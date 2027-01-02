@@ -1,4 +1,6 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { runPlainWebGlProbe, type WebGlDiagnostics } from '../utils/webglProbe';
 
 interface BoundaryProps {
   children: ReactNode;
@@ -46,102 +48,176 @@ export class AppErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
-export interface WebGlDiagnostics {
-  plainWebGl2: 'PASS' | 'FAIL';
-  plainWebGl1: 'PASS' | 'FAIL' | 'SKIPPED';
-  probeCreationError: string;
-  canvasCreationError: string;
-  gpuRenderer: string;
-  browser: string;
-  userAgent: string;
+interface DiagnosticsBlockProps {
+  diag: WebGlDiagnostics;
+  errorMessage?: string;
+  attemptLabel?: string;
 }
 
-function detectBrowserLabel(ua: string): string {
-  const edge = ua.match(/Edg\/([\d.]+)/);
-  if (edge) return `Edge ${edge[1]}`;
-  const chrome = ua.match(/Chrome\/([\d.]+)/);
-  if (chrome) return `Chrome ${chrome[1]}`;
-  const firefox = ua.match(/Firefox\/([\d.]+)/);
-  if (firefox) return `Firefox ${firefox[1]}`;
-  const safari = ua.match(/Version\/([\d.]+).*Safari/);
-  if (safari) return `Safari ${safari[1]}`;
-  return 'Unknown browser';
-}
+function DiagnosticsBlock({ diag, errorMessage, attemptLabel }: DiagnosticsBlockProps) {
+  const [copied, setCopied] = useState(false);
 
-function readRendererFromContext(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
-  try {
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    if (ext) {
-      const renderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
-      if (renderer) return renderer;
+  const diagText = [
+    errorMessage ? `Error: ${errorMessage}` : null,
+    attemptLabel ? `Attempt: ${attemptLabel}` : null,
+    `Plain WebGL2 test: ${diag.plainWebGl2}`,
+    diag.plainWebGl1 !== 'SKIPPED' ? `Plain WebGL1 test: ${diag.plainWebGl1}` : null,
+    `App creation error: ${diag.canvasCreationError}`,
+    `Probe creation error: ${diag.probeCreationError}`,
+    `GPU renderer: ${diag.gpuRenderer}`,
+    `Browser: ${diag.browser}`,
+    `UA: ${diag.userAgent}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(diagText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard blocked — selectable box remains available
     }
-    return String(gl.getParameter(gl.RENDERER) || 'Unavailable');
-  } catch {
-    return 'Unavailable';
-  }
+  };
+
+  return (
+    <div className="w-full rounded-xl bg-black/65 border border-white/12 p-3 text-left font-mono text-[10px] text-ink/90 flex flex-col gap-1.5 select-text">
+      <div className="flex items-center justify-between border-b border-white/10 pb-1">
+        <span className="text-cyan font-bold uppercase tracking-wider">WebGL Diagnostics</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="rounded-md bg-white/10 hover:bg-lime hover:text-void px-2 py-0.5 text-[9px] font-bold uppercase cursor-pointer transition"
+        >
+          {copied ? 'Copied!' : 'Copy'}
+        </button>
+      </div>
+      <div>
+        <span className="text-muted">Plain WebGL2: </span>
+        <span className={diag.plainWebGl2 === 'PASS' ? 'text-lime font-bold' : 'text-pink font-bold'}>
+          {diag.plainWebGl2}
+        </span>
+        {diag.plainWebGl1 !== 'SKIPPED' && (
+          <>
+            <span className="text-muted"> • WebGL1: </span>
+            <span className={diag.plainWebGl1 === 'PASS' ? 'text-amber-300 font-bold' : 'text-pink font-bold'}>
+              {diag.plainWebGl1}
+            </span>
+          </>
+        )}
+      </div>
+      {attemptLabel && (
+        <div>
+          <span className="text-muted">Attempts: </span>
+          <span className="text-ink">{attemptLabel}</span>
+        </div>
+      )}
+      <div className="break-words">
+        <span className="text-muted">App webglcontextcreationerror: </span>
+        <span className="text-amber-200">{diag.canvasCreationError}</span>
+      </div>
+      <div className="break-words">
+        <span className="text-muted">Probe webglcontextcreationerror: </span>
+        <span className="text-amber-200">{diag.probeCreationError}</span>
+      </div>
+      <div className="break-words">
+        <span className="text-muted">GPU renderer: </span>
+        <span className="text-cyan">{diag.gpuRenderer}</span>
+      </div>
+      <div className="break-words">
+        <span className="text-muted">Browser: </span>
+        <span className="text-ink">{diag.browser}</span>
+      </div>
+    </div>
+  );
 }
 
-function disposeTempContext(gl: WebGLRenderingContext | WebGL2RenderingContext | null) {
-  if (!gl) return;
-  try {
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch {
-    // ignore cleanup failures
-  }
+interface DiagnosticsModalProps {
+  open: boolean;
+  initialDiag: WebGlDiagnostics | null;
+  onClose: () => void;
+  onTry3d: () => void;
 }
 
-function runPlainWebGlProbe(canvasCreationError: string): WebGlDiagnostics {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown';
-  const browser = detectBrowserLabel(ua);
-  const probeCanvas = document.createElement('canvas');
-  probeCanvas.width = 1;
-  probeCanvas.height = 1;
+export function DiagnosticsModal({
+  open,
+  initialDiag,
+  onClose,
+  onTry3d,
+}: DiagnosticsModalProps) {
+  const [diag, setDiag] = useState<WebGlDiagnostics | null>(initialDiag);
 
-  let probeCreationError = '';
-  const onCreationError = (e: Event) => {
-    const msg = (e as WebGLContextEvent).statusMessage;
-    if (msg) probeCreationError = msg;
-  };
-  probeCanvas.addEventListener('webglcontextcreationerror', onCreationError, false);
+  useEffect(() => {
+    if (!open) return;
+    setDiag(initialDiag ?? runPlainWebGlProbe());
+  }, [open, initialDiag]);
 
-  let gl2: WebGL2RenderingContext | null = null;
-  let gl1: WebGLRenderingContext | null = null;
-  let gpuRenderer = 'Unavailable';
+  if (!open || !diag) return null;
 
-  try {
-    gl2 = probeCanvas.getContext('webgl2');
-    if (gl2) {
-      gpuRenderer = readRendererFromContext(gl2);
-    } else {
-      gl1 = (probeCanvas.getContext('webgl') ||
-        probeCanvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-      if (gl1) gpuRenderer = readRendererFromContext(gl1);
-    }
-  } catch (err) {
-    if (!probeCreationError && err instanceof Error) probeCreationError = err.message;
-  } finally {
-    probeCanvas.removeEventListener('webglcontextcreationerror', onCreationError, false);
-    disposeTempContext(gl2);
-    disposeTempContext(gl1);
-    probeCanvas.width = 0;
-    probeCanvas.height = 0;
-  }
+  return (
+    <div
+      role="dialog"
+      aria-label="WebGL Diagnostics"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-void/90 overflow-y-auto"
+    >
+      <div className="glass-card rounded-3xl p-5 sm:p-6 max-w-lg w-full border border-cyan/45 flex flex-col gap-3 shadow-2xl my-auto">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="sticker-badge bg-cyan text-void text-[9px]">DIAGNOSTICS</span>
+            <h2 className="font-display-tight text-2xl sm:text-3xl text-ink mt-1 leading-none">
+              WEBGL STATUS
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close diagnostics"
+            className="text-muted hover:text-ink p-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-  return {
-    plainWebGl2: gl2 ? 'PASS' : 'FAIL',
-    plainWebGl1: gl2 ? 'SKIPPED' : gl1 ? 'PASS' : 'FAIL',
-    probeCreationError: probeCreationError || 'None reported',
-    canvasCreationError: canvasCreationError || 'None reported',
-    gpuRenderer,
-    browser,
-    userAgent: ua,
-  };
+        <p className="text-xs text-muted leading-relaxed">
+          {diag.plainWebGl2 === 'FAIL'
+            ? 'Plain WebGL2 is unavailable in this browser right now. 2D Mode keeps every venue, seat map, seat view, squad link, and DEMO ticket working with no browser flags.'
+            : 'WebGL2 looks available! You can retry 3D Mode at any time while keeping your selected seat.'}
+        </p>
+
+        <DiagnosticsBlock diag={diag} />
+
+        <div className="flex items-center justify-end gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setDiag(runPlainWebGlProbe())}
+            className="rounded-full bg-white/10 hover:bg-white/20 text-ink px-3.5 py-2 text-[11px] font-mono font-bold uppercase cursor-pointer transition"
+          >
+            Re-run Probe
+          </button>
+          <button
+            type="button"
+            onClick={onTry3d}
+            className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-[11px] font-mono font-bold uppercase cursor-pointer transition"
+          >
+            Try 3D again
+          </button>
+        </div>
+
+        <p className="text-[10px] font-mono text-muted/90 leading-snug">
+          Chrome check: <span className="text-ink">chrome://settings/system</span> (graphics acceleration ON) •{' '}
+          <span className="text-ink">chrome://gpu</span> (WebGL2 status) • Update Intel UHD driver & relaunch
+        </p>
+      </div>
+    </div>
+  );
 }
 
 interface ArenaFallbackCardProps {
   error: Error;
   isWebGl?: boolean;
   onRetry: () => void;
+  onUse2d?: () => void;
   fullScreen?: boolean;
   creationError?: string;
   attemptLabel?: string;
@@ -151,44 +227,17 @@ export function ArenaFallbackCard({
   error,
   isWebGl = false,
   onRetry,
+  onUse2d,
   fullScreen = false,
   creationError = '',
   attemptLabel = '',
 }: ArenaFallbackCardProps) {
   const [diag, setDiag] = useState<WebGlDiagnostics | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!isWebGl) return;
     setDiag(runPlainWebGlProbe(creationError));
   }, [isWebGl, creationError]);
-
-  const diagText = diag
-    ? [
-        `Error: ${error.message || 'Unknown'}`,
-        attemptLabel ? `Attempt: ${attemptLabel}` : null,
-        `Plain WebGL2 test: ${diag.plainWebGl2}`,
-        diag.plainWebGl1 !== 'SKIPPED' ? `Plain WebGL1 test: ${diag.plainWebGl1}` : null,
-        `App creation error: ${diag.canvasCreationError}`,
-        `Probe creation error: ${diag.probeCreationError}`,
-        `GPU renderer: ${diag.gpuRenderer}`,
-        `Browser: ${diag.browser}`,
-        `UA: ${diag.userAgent}`,
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : '';
-
-  const handleCopy = async () => {
-    if (!diagText) return;
-    try {
-      await navigator.clipboard.writeText(diagText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // clipboard blocked — text box remains selectable
-    }
-  };
 
   return (
     <div
@@ -211,11 +260,9 @@ export function ArenaFallbackCard({
         </h1>
 
         <p className="text-xs sm:text-sm text-muted leading-relaxed">
-          {diag?.plainWebGl2 === 'FAIL'
-            ? 'Plain WebGL2 also failed on a fresh canvas in this browser, so SEATDROP cannot fix this in app code. Check Chrome graphics settings and your Intel UHD driver below.'
-            : isWebGl
-              ? 'Your browser could not start a WebGL2 3D context right now. Retry with a fresh canvas or inspect the diagnostics below.'
-              : 'SEATDROP hit a rendering error instead of showing a blank screen. You can retry right away or reload the page.'}
+          {isWebGl
+            ? 'Your browser could not start a WebGL2 context. Switch to 2D Mode for full seat selection, perspective seat views, squad links, and DEMO tickets.'
+            : 'SEATDROP hit a rendering error instead of showing a blank screen. You can retry right away or reload the page.'}
         </p>
 
         <div className="w-full rounded-xl bg-black/60 border border-white/10 px-3 py-2 text-left font-mono text-[10px] sm:text-[11px] text-amber-200 break-words select-text">
@@ -223,61 +270,31 @@ export function ArenaFallbackCard({
         </div>
 
         {diag && (
-          <div className="w-full rounded-xl bg-black/65 border border-white/12 p-3 text-left font-mono text-[10px] text-ink/90 flex flex-col gap-1.5 select-text">
-            <div className="flex items-center justify-between border-b border-white/10 pb-1">
-              <span className="text-cyan font-bold uppercase tracking-wider">WebGL Diagnostics</span>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="rounded-md bg-white/10 hover:bg-lime hover:text-void px-2 py-0.5 text-[9px] font-bold uppercase cursor-pointer transition"
-              >
-                {copied ? 'Copied!' : 'Copy'}
-              </button>
-            </div>
-            <div>
-              <span className="text-muted">Plain WebGL2: </span>
-              <span className={diag.plainWebGl2 === 'PASS' ? 'text-lime font-bold' : 'text-pink font-bold'}>
-                {diag.plainWebGl2}
-              </span>
-              {diag.plainWebGl1 !== 'SKIPPED' && (
-                <>
-                  <span className="text-muted"> • WebGL1: </span>
-                  <span className={diag.plainWebGl1 === 'PASS' ? 'text-amber-300 font-bold' : 'text-pink font-bold'}>
-                    {diag.plainWebGl1}
-                  </span>
-                </>
-              )}
-            </div>
-            {attemptLabel && (
-              <div>
-                <span className="text-muted">Attempts: </span>
-                <span className="text-ink">{attemptLabel}</span>
-              </div>
-            )}
-            <div className="break-words">
-              <span className="text-muted">App webglcontextcreationerror: </span>
-              <span className="text-amber-200">{diag.canvasCreationError}</span>
-            </div>
-            <div className="break-words">
-              <span className="text-muted">Probe webglcontextcreationerror: </span>
-              <span className="text-amber-200">{diag.probeCreationError}</span>
-            </div>
-            <div className="break-words">
-              <span className="text-muted">GPU renderer: </span>
-              <span className="text-cyan">{diag.gpuRenderer}</span>
-            </div>
-            <div className="break-words">
-              <span className="text-muted">Browser: </span>
-              <span className="text-ink">{diag.browser}</span>
-            </div>
-          </div>
+          <DiagnosticsBlock
+            diag={diag}
+            errorMessage={error.message}
+            attemptLabel={attemptLabel}
+          />
         )}
 
         <div className="flex items-center justify-center gap-2.5 flex-wrap w-full pt-1">
+          {onUse2d && (
+            <button
+              type="button"
+              onClick={onUse2d}
+              className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
+            >
+              Open 2D Mode
+            </button>
+          )}
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-full bg-lime text-void hover:brightness-110 px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition"
+            className={`rounded-full px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition ${
+              onUse2d
+                ? 'bg-white/10 hover:bg-white/20 text-ink'
+                : 'bg-lime text-void hover:brightness-110'
+            }`}
           >
             Retry in LOW Mode
           </button>
@@ -289,13 +306,6 @@ export function ArenaFallbackCard({
             Reload Page
           </button>
         </div>
-
-        {isWebGl && (
-          <p className="text-[10px] font-mono text-muted/90 leading-snug">
-            Check: <span className="text-ink">chrome://settings/system</span> (graphics acceleration ON) •{' '}
-            <span className="text-ink">chrome://gpu</span> (WebGL2 status) • Update Intel UHD Graphics driver & relaunch Chrome
-          </p>
-        )}
       </div>
     </div>
   );

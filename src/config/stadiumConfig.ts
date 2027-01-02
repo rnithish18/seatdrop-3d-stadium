@@ -144,6 +144,12 @@ export const VIP_RING = {
   suiteCount: 28,
 } as const;
 
+export const VIP_SKYBOX_POSE = {
+  position: [0, VIP_RING.floorY + 2.15, VIP_RING.innerRz - 0.8] as [number, number, number],
+  target: [0, 2.2, -12] as [number, number, number],
+  fov: 60,
+};
+
 export const ROOF = {
   innerRx: 73.5,
   innerRz: 52.5,

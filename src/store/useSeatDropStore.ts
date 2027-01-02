@@ -26,6 +26,10 @@ import {
 import type { MatchdayPhase, TwinCategory } from '../data/matchday';
 import { getSeatRecord } from '../data/seats';
 import type { SeatViewTarget } from '../data/seatView';
+import {
+  detectStartupRenderMode,
+  type WebGlDiagnostics,
+} from '../utils/webglProbe';
 
 export type QualityMode = 'high' | 'low';
 export type DrillLevel = 'intro' | 'bowl' | 'stand' | 'block' | 'row' | 'seat' | 'pov' | 'vip';
@@ -68,6 +72,9 @@ export interface PerfStats {
 }
 
 interface SeatDropState {
+  renderMode: '3d' | '2d';
+  startupWebGlDiag: WebGlDiagnostics | null;
+  diagnosticsModalOpen: boolean;
   qualityMode: QualityMode;
   manualQualityOverride: boolean;
   autoLowNotice: boolean;
@@ -361,6 +368,12 @@ interface SeatDropState {
   setTicketSkin: (s: TicketSkin) => void;
   setCrowdEnergy: (n: number) => void;
   applyStadiumMood: (mood: StadiumMoodId) => void;
+
+  // 2D Mode / WebGL fallback actions
+  setRenderMode: (mode: '3d' | '2d') => void;
+  switchTo2dMode: (diag?: WebGlDiagnostics | null) => void;
+  setStartupWebGlDiag: (diag: WebGlDiagnostics | null) => void;
+  setDiagnosticsModalOpen: (open: boolean) => void;
 }
 
 /** Step 0: Phones default directly to LOW mode; optional ?quality=low|high deep-link. */
@@ -383,6 +396,7 @@ function detectInitialQuality(): QualityMode {
   return 'high';
 }
 
+const initialRenderProbe = detectStartupRenderMode();
 const initialQuality = detectInitialQuality();
 const isWideDesktop = typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
 const initialVenueId: VenueId = (() => {
@@ -409,6 +423,9 @@ const hasSeenIntro = (() => {
 })();
 
 export const useSeatDropStore = create<SeatDropState>((set, get) => ({
+  renderMode: initialRenderProbe.mode,
+  startupWebGlDiag: initialRenderProbe.diagnostics,
+  diagnosticsModalOpen: false,
   qualityMode: initialQuality,
   manualQualityOverride: false,
   autoLowNotice: false,
@@ -417,8 +434,8 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
   timeOfDay: 'night',
   inspectView: 'above',
   inspectViewSeq: 0,
-  loadProgress: 12,
-  isReady: false,
+  loadProgress: initialRenderProbe.mode === '2d' ? 100 : 12,
+  isReady: initialRenderProbe.mode === '2d',
   showDevStats: false,
   benchSeq: 0,
   perfStats: {
@@ -1359,4 +1376,33 @@ export const useSeatDropStore = create<SeatDropState>((set, get) => ({
     });
     get().unlockBadge('explorer', 20);
   },
+
+  setRenderMode: (renderMode) =>
+    set((s) => ({
+      renderMode,
+      isReady: renderMode === '2d' ? true : s.isReady,
+      loadProgress: renderMode === '2d' ? 100 : s.loadProgress,
+      drillLevel: renderMode === '2d' && s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+    })),
+
+  switchTo2dMode: (diag) =>
+    set((s) => ({
+      renderMode: '2d',
+      startupWebGlDiag: diag !== undefined ? diag : s.startupWebGlDiag,
+      isReady: true,
+      loadProgress: 100,
+      // Preserves selectedSeatIndex, activeSeatView, activeStand, activeSectionKey, activeRow, squadSeatIndices, activeMode, activeVenueId!
+      drillLevel: s.drillLevel === 'intro' ? 'bowl' : s.drillLevel,
+      droneMode: 'off',
+      tourActive: false,
+      directorActive: false,
+      godModeOpen: false,
+      labsModalOpen: false,
+      funDrawerOpen: false,
+      matchdayDrawerOpen: false,
+      smartDrawerOpen: false,
+    })),
+
+  setStartupWebGlDiag: (startupWebGlDiag) => set({ startupWebGlDiag }),
+  setDiagnosticsModalOpen: (diagnosticsModalOpen) => set({ diagnosticsModalOpen }),
 }));

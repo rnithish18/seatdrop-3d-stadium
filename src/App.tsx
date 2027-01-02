@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
+import { DiagnosticsModal } from './components/AppErrorBoundary';
 import { IntroOverlay } from './components/IntroOverlay';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MiniMap } from './components/MiniMap';
@@ -13,9 +14,16 @@ import { VipCompareModal } from './components/VipCompareModal';
 import { parseSquadFromUrl } from './data/mockCheckout';
 import { THEME_PALETTES } from './data/atmosphere';
 import { attachGlobalMotionEffects } from './utils/motionFx';
+import { runPlainWebGlProbe } from './utils/webglProbe';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
 import { useSeatDropStore } from './store/useSeatDropStore';
-import { StadiumScene } from './three/StadiumScene';
+
+const StadiumScene = lazy(() =>
+  import('./three/StadiumScene').then((m) => ({ default: m.StadiumScene })),
+);
+const TwoDMode = lazy(() =>
+  import('./components/TwoDMode').then((m) => ({ default: m.TwoDMode })),
+);
 
 const CheckoutModal = lazy(() =>
   import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal })),
@@ -113,6 +121,12 @@ function AutoLowToast() {
 export default function App() {
   useKeyboardNav();
 
+  const renderMode = useSeatDropStore((s) => s.renderMode);
+  const diagnosticsModalOpen = useSeatDropStore((s) => s.diagnosticsModalOpen);
+  const startupWebGlDiag = useSeatDropStore((s) => s.startupWebGlDiag);
+  const setDiagnosticsModalOpen = useSeatDropStore((s) => s.setDiagnosticsModalOpen);
+  const setStartupWebGlDiag = useSeatDropStore((s) => s.setStartupWebGlDiag);
+  const setRenderMode = useSeatDropStore((s) => s.setRenderMode);
   const activeMode = useSeatDropStore((s) => s.activeMode);
   const themePreset = useSeatDropStore((s) => s.funProgress.theme);
   const isReady = useSeatDropStore((s) => s.isReady);
@@ -142,9 +156,46 @@ export default function App() {
     return attachGlobalMotionEffects(() => useSeatDropStore.getState().qualityMode === 'low');
   }, []);
 
+  const handleTry3dGlobal = () => {
+    const diag = runPlainWebGlProbe();
+    if (diag.plainWebGl2 === 'PASS') {
+      setStartupWebGlDiag(null);
+      setDiagnosticsModalOpen(false);
+      setRenderMode('3d');
+      return;
+    }
+    setStartupWebGlDiag(diag);
+  };
+
+  if (renderMode === '2d') {
+    return (
+      <main className="relative w-full h-full overflow-hidden bg-void">
+        <Suspense
+          fallback={
+            <div className="w-full h-full bg-void flex items-center justify-center font-mono text-xs text-muted uppercase tracking-widest">
+              Opening 2D Mode…
+            </div>
+          }
+        >
+          <TwoDMode />
+          <ExploreModal />
+          <CheckoutModal />
+        </Suspense>
+        <DiagnosticsModal
+          open={diagnosticsModalOpen}
+          initialDiag={startupWebGlDiag}
+          onClose={() => setDiagnosticsModalOpen(false)}
+          onTry3d={handleTry3dGlobal}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="relative w-full h-full overflow-hidden bg-void">
-      <StadiumScene />
+      <Suspense fallback={null}>
+        <StadiumScene />
+      </Suspense>
       <TopBar />
       {activeMode === 'football' && (
         <>
@@ -175,6 +226,12 @@ export default function App() {
       <ModeWipeOverlay />
       <IntroOverlay />
       <LoadingScreen />
+      <DiagnosticsModal
+        open={diagnosticsModalOpen}
+        initialDiag={startupWebGlDiag}
+        onClose={() => setDiagnosticsModalOpen(false)}
+        onTry3d={handleTry3dGlobal}
+      />
     </main>
   );
 }
